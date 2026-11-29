@@ -28,6 +28,14 @@ export interface ProblemJob {
   family: string;
   bookSlug: string;
   book: string;
+  voiceId: string | null;
+  voice: string;
+  /** Who started it: a grown-up's email, or "Readli support". */
+  requestedBy: string | null;
+  requestedById: string | null;
+  scope: string;
+  /** The chapter a retry prepares again; null for the whole book. */
+  chapter: number | null;
   status: string;
   createdAt: string;
   finishedAt: string | null;
@@ -35,6 +43,7 @@ export interface ProblemJob {
   ready: number;
   lastStoredAt: string | null;
   error: string | null;
+  failedSentences: number;
   /** Readli prepared it at its own cost. */
   free: boolean;
   refunded: boolean;
@@ -49,13 +58,20 @@ export interface Problems {
 }
 
 export const FAILED_DAYS = 30;
+const JOB_COLUMNS = "id, library_key, household_id, requested_by, scope, sentence_ids, reservations, status, created_at, finished_at";
+
+/** The chapter holding a job's first sentence, so a retry redoes that part; a whole-book job retries the whole book. */
+function chapterOf(slug: string, scope: string, sentenceIds: string[]): number | null {
+  if (scope === "book" || !sentenceIds.length) return null;
+  return bookText(slug)?.chapters.find((c) => c.sentenceIds.includes(sentenceIds[0]!))?.number ?? null;
+}
 
 export async function supportProblems(db: SupabaseClient, now = new Date()): Promise<Problems> {
   const since = new Date(now.getTime() - FAILED_DAYS * 86_400_000).toISOString();
   const [active, failed, emails, payments, devices] = await Promise.all([
-    rows(db.from("narration_jobs").select("id, library_key, household_id, sentence_ids, reservations, status, created_at, finished_at").in("status", ["queued", "running"]).limit(500), "read running preparations"),
+    rows(db.from("narration_jobs").select(JOB_COLUMNS).in("status", ["queued", "running"]).limit(500), "read running preparations"),
     rows(
-      db.from("narration_jobs").select("id, library_key, household_id, sentence_ids, reservations, status, created_at, finished_at").eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(200),
+      db.from("narration_jobs").select(JOB_COLUMNS).eq("status", "failed").gte("created_at", since).order("created_at", { ascending: false }).limit(200),
       "read failed preparations",
     ),
     maybe(db.from("email_outbox").select("id").eq("status", "failed").gte("created_at", new Date(now.getTime() - 7 * 86_400_000).toISOString()).limit(1000)),
@@ -66,32 +82,64 @@ export async function supportProblems(db: SupabaseClient, now = new Date()): Pro
   const jobIds = jobs.map((j) => j.id as string);
   const homeIds = [...new Set([...jobs.map((j) => j.household_id as string), ...devices.map((d) => d.household_id as string)])];
   const keys = [...new Set(jobs.map((j) => j.library_key as string))];
-  const [segs, homes, libs, refunds] = await Promise.all([
+  const failedKeys = [...new Set(failed.map((j) => j.library_key as string))];
+  const requesters = [...new Set(jobs.map((j) => str(j.requested_by)).filter((id): id is string => Boolean(id)))];
+  const [segs, failedSegs, homes, libs, refunds, accountEmails] = await Promise.all([
     jobIds.length ? rows(db.from("narration_segments").select("job_id, status, storage_key, ready_at, error").in("job_id", jobIds).limit(20000), "read preparation progress") : Promise.resolve([] as Row[]),
+    // A failed job lets go of its unfinished sentences (job_id goes back to null), so the reason is found by sentence.
+    failedKeys.length
+      ? rows(db.from("narration_segments").select("library_key, sentence_id, status, error").in("library_key", failedKeys).eq("status", "failed").limit(20000), "read failure reasons")
+      : Promise.resolve([] as Row[]),
     homeIds.length ? rows(db.from("households").select("id, name").in("id", homeIds), "read families") : Promise.resolve([] as Row[]),
-    keys.length ? rows(db.from("narration_libraries").select("key, book_slug").in("key", keys), "read audiobooks") : Promise.resolve([] as Row[]),
+    keys.length ? rows(db.from("narration_libraries").select("key, book_slug, voice_id").in("key", keys), "read audiobooks") : Promise.resolve([] as Row[]),
     failed.length ? rows(db.from("narration_credit_lots").select("id").in("id", failed.map((j) => refundLotId(j.id as string))), "read refunds") : Promise.resolve([] as Row[]),
+    Promise.all(
+      requesters.map(async (id) => {
+        try {
+          const { data } = await db.auth.admin.getUserById(id);
+          return [id, data.user?.email ?? null] as const;
+        } catch {
+          return [id, null] as const;
+        }
+      }),
+    ).then((list) => new Map(list)),
   ]);
+  const voiceIds = [...new Set(libs.map((l) => str(l.voice_id)).filter((id): id is string => Boolean(id)))];
+  const voices = voiceIds.length ? await maybe(db.from("voice_profiles").select("id, display_name").in("id", voiceIds)) : [];
   const family = (id: unknown) => (homes.find((h) => h.id === id)?.name as string | undefined) ?? "A removed family";
   const refunded = new Set(refunds.map((r) => r.id as string));
   const view = (j: Row): ProblemJob => {
     const mine = segs.filter((s) => s.job_id === j.id);
     const last = mine.reduce((max, s) => (typeof s.ready_at === "string" && s.ready_at > max ? s.ready_at : max), "");
-    const slug = (libs.find((l) => l.key === j.library_key)?.book_slug as string | undefined) ?? "";
+    const lib = libs.find((l) => l.key === j.library_key);
+    const slug = (lib?.book_slug as string | undefined) ?? "";
+    const voiceId = str(lib?.voice_id);
+    const ids = (j.sentence_ids as string[]) ?? [];
+    const own = new Set(ids);
+    const broken = j.status === "failed" ? failedSegs.filter((s) => s.library_key === j.library_key && own.has(s.sentence_id as string)) : [];
     const reservations = (j.reservations ?? {}) as Record<string, unknown[]>;
+    const by = str(j.requested_by);
+    const scope = String(j.scope ?? "book");
     return {
       id: j.id as string,
       householdId: j.household_id as string,
       family: family(j.household_id),
       bookSlug: slug,
       book: bookText(slug)?.title ?? (slug || "A book"),
+      voiceId,
+      voice: (voices.find((v) => v.id === voiceId)?.display_name as string | undefined) ?? (voiceId ? "A removed voice" : "Unknown voice"),
+      requestedBy: by ? (accountEmails.get(by) ?? "A removed account") : null,
+      requestedById: by,
+      scope,
+      chapter: chapterOf(slug, scope, ids),
       status: String(j.status),
       createdAt: String(j.created_at),
       finishedAt: str(j.finished_at),
-      sentences: ((j.sentence_ids as string[]) ?? []).length,
+      sentences: ids.length,
       ready: mine.filter((s) => s.status === "ready" && s.storage_key).length,
       lastStoredAt: last || null,
-      error: str(mine.find((s) => s.status === "failed" && s.error)?.error),
+      error: str([...mine, ...broken].find((s) => s.status === "failed" && s.error)?.error),
+      failedSentences: broken.length,
       free: Object.values(reservations).every((d) => !d?.length),
       refunded: refunded.has(refundLotId(j.id as string)),
     };
