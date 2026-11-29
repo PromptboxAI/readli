@@ -1,7 +1,10 @@
 // Records each book's opening ("How it starts" on its public page) in one Readli voice, for the play
 // button on /books/<slug>. Files go to public/samples/books/<slug>.mp3; commit them to publish.
 //
-//   npm run samples:books -- [--only slug] [--force] [--dry-run]
+//   npm run samples:books -- [--only slug] [--force] [--dry-run] [--check]
+//
+// --check records nothing: when a book still needs a sample, it confirms the sample voice still exists in
+// ElevenLabs, so a pull request that adds a book fails before merge instead of the recording failing after.
 //
 // Reads ELEVENLABS_API_KEY and SAMPLE_VOICE_ID from .env.local (or the environment).
 //
@@ -26,6 +29,7 @@ const args = process.argv.slice(2);
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 const force = args.includes("--force");
 const dry = args.includes("--dry-run");
+const check = args.includes("--check");
 const key = process.env.ELEVENLABS_API_KEY;
 const voice = process.env.SAMPLE_VOICE_ID;
 
@@ -46,6 +50,26 @@ if (!dry && (!key || !voice)) {
   console.error(`${todo.length} book${todo.length === 1 ? " needs a sample" : "s need samples"}: ${todo.map((b) => b.slug).join(", ")}.`);
   console.error("Add ELEVENLABS_API_KEY and SAMPLE_VOICE_ID (the ElevenLabs voice that reads the samples) to .env.local.");
   process.exit(1);
+}
+
+// The sample voice can disappear from ElevenLabs without anyone noticing (re-recording a Readli voice, or
+// guest-demo cleanup, deletes the old voice), and then every new book quietly goes without a sample.
+// Ask first, so the failure says exactly what to fix.
+if (!dry) {
+  const res = await fetch(`https://api.elevenlabs.io/v1/voices/${encodeURIComponent(voice)}`, { headers: { "xi-api-key": key } });
+  if (!res.ok) {
+    console.error(`${todo.length} book${todo.length === 1 ? " needs a sample" : "s need samples"}: ${todo.map((b) => b.slug).join(", ")}.`);
+    console.error(
+      res.status === 404 || res.status === 400
+        ? "The SAMPLE_VOICE_ID voice no longer exists in ElevenLabs. Put the ID of the voice that reads the samples in the SAMPLE_VOICE_ID repository secret, ideally one made in ElevenLabs itself rather than through Readli, so Readli never deletes it."
+        : `ElevenLabs said ${res.status} when asked about the sample voice: ${await res.text()}`,
+    );
+    process.exit(1);
+  }
+  if (check) {
+    console.log(`Sample voice found. ${todo.map((b) => b.slug).join(", ")} will be recorded when this reaches main.`);
+    process.exit(0);
+  }
 }
 
 mkdirSync(out, { recursive: true });
