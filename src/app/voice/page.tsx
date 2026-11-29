@@ -22,6 +22,8 @@ import { pendingJoinPath } from "@/lib/invites/pending";
 import { serverConfig } from "@/lib/server/config";
 import { accountVoiceDeps, voiceModelStatus } from "@/lib/voice/account-voices";
 import { BackTo } from "@/components/nav/BackTrail";
+import { ShareClip } from "@/components/voice/ShareClip";
+import { clipSource } from "@/lib/voice/clip-source";
 
 export const metadata: Metadata = { title: "My voice | Readli Voice", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -66,6 +68,7 @@ export default async function VoiceHomePage({ searchParams }: { searchParams: Pr
   const ctx = invitationContext();
   const invitations = ctx ? await listInvitations(ctx.db, ctx.secret, user.id, await invitationSettings(ctx.db)).catch(() => []) : [];
   const ready = recording?.status === "ready";
+  const clip = ready ? await clipSource(user) : null;
   return (
     <AdultPage>
       <header className="flex flex-col gap-2">
@@ -89,6 +92,7 @@ export default async function VoiceHomePage({ searchParams }: { searchParams: Pr
         </div>
         <MyVoiceSharing initial={voices} storyteller recorded={Boolean(recording && recording.status !== "deleted")} />
       </section>
+      {clip && <ShareClip previewId={clip.previewId} content={clip.content} />}
       {invitations.length > 0 && <InvitationList items={invitations} />}
     </AdultPage>
   );
