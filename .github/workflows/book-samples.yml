@@ -51,7 +51,7 @@ jobs:
           # Commit as whoever made the change that needed the samples, so Vercel deploys it like theirs.
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          git commit -m "Record book samples for $(git diff --cached --name-only | xargs -n1 basename | sed 's/\.mp3$//' | paste -sd, - | sed 's/,/, /g')"
+          git commit -m "Record book samples for $(git diff --cached --name-only -- '*.mp3' | xargs -n1 basename | sed 's/\.mp3$//' | paste -sd, - | sed 's/,/, /g')"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep $((i * 5))
