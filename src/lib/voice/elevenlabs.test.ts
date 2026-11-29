@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { ElevenLabsProvider } from "./elevenlabs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ElevenLabsProvider, sampleVoiceIds } from "./elevenlabs";
 import { VoiceProviderError } from "./provider";
 
 function fakeFetch(addBody: unknown) {
@@ -26,5 +26,23 @@ describe("ElevenLabs cloning", () => {
     expect(err).toBeInstanceOf(VoiceProviderError);
     expect((err as VoiceProviderError).userMessage).toMatch(/record it again/);
     expect(f.calls.some((c) => c.startsWith("DELETE") && c.endsWith("/voices/abc"))).toBe(true);
+  });
+});
+
+describe("the book-sample voice", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is never deleted, so re-recording in Readli can't break new book samples", async () => {
+    vi.stubEnv("SAMPLE_VOICE_ID", "sample-voice");
+    const f = fakeFetch({});
+    await new ElevenLabsProvider("key", "m", f.impl).deleteVoice("sample-voice");
+    expect(f.calls).toEqual([]);
+    await new ElevenLabsProvider("key", "m", f.impl).deleteVoice("other-voice");
+    expect(f.calls).toEqual([expect.stringMatching(/^DELETE .*\/voices\/other-voice$/)]);
+  });
+
+  it("reads a comma-separated list and ignores blanks", () => {
+    expect([...sampleVoiceIds({ SAMPLE_VOICE_ID: " a, ,b " } as unknown as NodeJS.ProcessEnv)]).toEqual(["a", "b"]);
+    expect(sampleVoiceIds({} as unknown as NodeJS.ProcessEnv).size).toBe(0);
   });
 });

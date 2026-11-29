@@ -118,6 +118,12 @@ export class ElevenLabsProvider implements VoiceProvider {
   }
 
   async deleteVoice(voiceId: string) {
+    // The voice that reads the book-page samples is never deleted, even when its owner records again in
+    // Readli; otherwise every new book quietly goes without a sample (The Festival of Lights, 2026-11-29).
+    if (sampleVoiceIds().has(voiceId)) {
+      console.info(JSON.stringify({ event: "elevenlabs_voice_kept", reason: "book_sample_voice" }));
+      return;
+    }
     try {
       await this.call(`/voices/${encodeURIComponent(voiceId)}`, { method: "DELETE" });
     } catch (err) {
@@ -126,4 +132,9 @@ export class ElevenLabsProvider implements VoiceProvider {
       throw err;
     }
   }
+}
+
+/** Voices Readli must never delete: SAMPLE_VOICE_ID, the voice that reads the book-page samples. */
+export function sampleVoiceIds(env: NodeJS.ProcessEnv = process.env): Set<string> {
+  return new Set((env.SAMPLE_VOICE_ID ?? "").split(",").map((v) => v.trim()).filter(Boolean));
 }
