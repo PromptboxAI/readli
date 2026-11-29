@@ -213,10 +213,10 @@ export const COLLECTIONS: readonly Collection[] = [
     slug: "christmas-stories",
     name: "Christmas and holiday stories",
     title: "Christmas and holiday stories to read aloud",
-    description: "'Twas the Night Before Christmas, The Tailor of Gloucester, The Velveteen Rabbit and Uncle Wiggily's Christmas, read aloud in the voices of the people your kids love.",
+    description: "'Twas the Night Before Christmas, a Hanukkah story of the Festival of Lights, The Tailor of Gloucester and more, read aloud in the voices your kids love.",
     intro: [
       "Some stories belong to one night of the year. 'Twas the Night Before Christmas was first printed in 1823, without the author's name, and has been read aloud on Christmas Eve ever since. Hearing it in Grandpa's voice, even when Grandpa is a long way away, is what Readli is for.",
-      "This shelf also has Beatrix Potter's The Tailor of Gloucester, a Christmas Eve story about a poor tailor and the mice who finish his work, Howard R. Garis's Uncle Wiggily, a kind old rabbit gentleman, in a Christmas story and a Thanksgiving story of about ten minutes each, and The Velveteen Rabbit, which begins with a toy rabbit in a Christmas stocking.",
+      "For Hanukkah there is The Festival of Lights, Readli's own gentle telling of the story of the Temple lamp and the small jar of oil that burned for eight nights. This shelf also has Beatrix Potter's The Tailor of Gloucester, a Christmas Eve story about a poor tailor and the mice who finish his work, Howard R. Garis's Uncle Wiggily, a kind old rabbit gentleman, in a Christmas story and a Thanksgiving story of about ten minutes each, and The Velveteen Rabbit, which begins with a toy rabbit in a Christmas stocking.",
     ],
     featured: "twas-the-night-before-christmas",
     more: {
@@ -230,7 +230,7 @@ export const COLLECTIONS: readonly Collection[] = [
       { q: "How long does 'Twas the Night Before Christmas take to read aloud?", a: "About three minutes at a calm bedtime pace." },
       { q: "Who wrote 'Twas the Night Before Christmas?", a: "It was first published anonymously in 1823 as A Visit from St. Nicholas, and later claimed by Clement Clarke Moore, whose name it carries today." },
     ],
-    includes: slugs("twas-the-night-before-christmas", "the-tailor-of-gloucester", "uncle-wiggilys-christmas", "uncle-wiggilys-thanksgiving", "the-velveteen-rabbit"),
+    includes: slugs("twas-the-night-before-christmas", "the-festival-of-lights", "the-tailor-of-gloucester", "uncle-wiggilys-christmas", "uncle-wiggilys-thanksgiving", "the-velveteen-rabbit"),
     tint: "bg-coral/25",
   },
   {

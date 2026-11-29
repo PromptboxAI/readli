@@ -154,7 +154,7 @@ export default async function StartPlanPage({ searchParams }: { searchParams: Pr
             Not now
           </Link>
         )}
-        <Link href="/gift" className="font-semibold underline underline-offset-4">
+        <Link href="/gift/redeem" className="font-semibold underline underline-offset-4">
           Have a gift code?
         </Link>
       </div>

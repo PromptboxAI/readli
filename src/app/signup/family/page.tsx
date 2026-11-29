@@ -118,7 +118,7 @@ export default async function FamilySignupPage({
           </form>
         )}
         <SignupReassurance />
-        <Link href="/gift" className="self-center font-semibold underline underline-offset-4">
+        <Link href="/gift/redeem" className="self-center font-semibold underline underline-offset-4">
           Have a gift code?
         </Link>
       </div>
