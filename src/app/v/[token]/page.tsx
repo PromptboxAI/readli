@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonPrimary, buttonSecondary } from "@/components/brand/buttons";
 import { FamilyOffer } from "@/components/invitations/FamilyOffer";
+import { FAMILY_OFFER_ID } from "@/components/invitations/offer-ids";
 import { OpenedBeacon } from "@/components/invitations/OpenedBeacon";
 import { RecipientLink, RecipientPlay } from "@/components/invitations/RecipientPlay";
 import { AdultPage } from "@/components/invites/AdultPage";
@@ -67,7 +68,7 @@ export default async function InvitationPreviewPage({ params }: { params: Promis
             {book.coverUrl && <Image src={book.coverUrl} alt={`${book.title} book cover`} width={180} height={240} priority className="w-36 shrink-0 rounded-2xl shadow-md sm:w-40" />}
             <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
               <p className="text-center font-display text-xl font-semibold sm:text-left">Hear {name}&apos;s voice reading {book.title}.</p>
-              <RecipientPlay token={token} label={`Hear ${name} read ${book.title}`} />
+              <RecipientPlay token={token} label={`Hear ${name} read ${book.title}`} name={name} offerId={FAMILY_OFFER_ID} />
               <p className="text-sm">
                 Read with {name}&apos;s Readli voice. Their original recordings stay private.{" "}
                 <Link href="/privacy" className="underline underline-offset-4">
