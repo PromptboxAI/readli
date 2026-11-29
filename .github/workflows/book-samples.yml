@@ -1,6 +1,6 @@
 name: Book samples
 
-# Records the "How it starts" sample on /books/<slug> for any book that doesn't have one yet, in the
+# Records the "How it starts" sample on /books/<slug> for any book without one (or whose opening changed), in the
 # sample voice (Grandpa Kevin), and commits the mp3s to main. Runs whenever books change on main, so a
 # new book gets its sample automatically. Needs the ELEVENLABS_API_KEY and SAMPLE_VOICE_ID repository
 # secrets; with every sample already recorded it does nothing and needs neither.

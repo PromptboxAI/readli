@@ -5,10 +5,13 @@
 //
 // Reads ELEVENLABS_API_KEY and SAMPLE_VOICE_ID from .env.local (or the environment).
 //
-// Books that already have a sample are skipped unless --force, and with nothing to record it needs no keys.
+// Books that already have a sample of their current opening are skipped unless --force. texts.json, next
+// to the mp3s, keeps a hash of the words each sample reads, so a book whose opening changes is re-recorded.
+// With nothing to record it needs no keys.
 // The "Book samples" GitHub workflow runs this on every push to main, so new books get theirs automatically.
 // Uses ELEVENLABS_MODEL_ID if set, otherwise the model Readli narrates with.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { bookOpening } from "@/lib/library/opening";
 import { publicLibrary } from "@/lib/library/public";
@@ -30,13 +33,17 @@ const key = process.env.ELEVENLABS_API_KEY;
 const voice = process.env.SAMPLE_VOICE_ID;
 
 const out = join(process.cwd(), "public", "samples", "books");
+const textsFile = join(out, "texts.json");
+const texts = existsSync(textsFile) ? JSON.parse(readFileSync(textsFile, "utf8")) : {};
+const hash = (text) => createHash("sha256").update(text).digest("hex").slice(0, 16);
 const todo = [];
 for (const { slug } of publicLibrary()) {
   if (only && slug !== only) continue;
   const file = join(out, `${slug}.mp3`);
-  if (existsSync(file) && !force) continue;
-  const text = bookOpening(slug).join("\n\n").replace(/…$/, ".");
-  if (text) todo.push({ slug, file, text });
+  const text = bookOpening(slug).join("\n\n");
+  if (!text) continue;
+  if (existsSync(file) && texts[slug] === hash(text) && !force) continue;
+  todo.push({ slug, file, text });
 }
 if (todo.length === 0) {
   console.log("Every book already has a sample.");
@@ -68,6 +75,8 @@ for (const { slug, file, text } of todo) {
     continue;
   }
   writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+  texts[slug] = hash(text);
+  writeFileSync(textsFile, `${JSON.stringify(Object.fromEntries(Object.entries(texts).sort()), null, 2)}\n`);
   made += 1;
   console.log(`${slug}: saved (${text.length} characters)`);
 }
