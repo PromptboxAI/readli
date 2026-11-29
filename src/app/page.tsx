@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChristmasShelf } from "@/components/home/ChristmasShelf";
 import { FamilyJourney } from "@/components/home/FamilyJourney";
 import { FamilyVoices } from "@/components/home/FamilyVoices";
 import { ListenAnywhere } from "@/components/home/ListenAnywhere";
@@ -25,6 +26,9 @@ export const metadata: Metadata = publicPageMetadata({
   path: "/",
 });
 
+// Re-rendered hourly so the seasonal Christmas shelf appears and disappears on its own.
+export const revalidate = 3600;
+
 const siteLd = {
   "@context": "https://schema.org",
   "@graph": [organizationNode(), websiteNode(), webPageNode({ path: "/", title: PAGE_TITLES.home, description: SITE_DESCRIPTION, extra: { about: { "@id": ORGANIZATION_ID } } })],
@@ -39,6 +43,8 @@ export default function HomePage() {
       <main>
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(siteLd)} />
         <Hero />
+        {/* Christmas season only (Nov 1 to Dec 25): the Christmas shelf sits right under the hero (Kevin, 2026-11-29). */}
+        <ChristmasShelf />
         <TryYourVoice />
         <HowFamiliesWork />
         <FamilyJourney />
