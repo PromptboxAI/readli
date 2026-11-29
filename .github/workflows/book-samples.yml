@@ -5,7 +5,7 @@ name: Book samples
 # new book gets its sample automatically. Needs the ELEVENLABS_API_KEY and SAMPLE_VOICE_ID repository
 # secrets; with every sample already recorded it does nothing and needs neither.
 #
-# On a pull request that changes books, the "check" job confirms the sample voice still exists whenever a
+# On a pull request that changes books, the "check" job confirms the sample voice still works whenever a
 # book still needs a sample, so a dead SAMPLE_VOICE_ID fails the pull request instead of the recording
 # failing quietly after merge (as it did for The Festival of Lights).
 
@@ -48,6 +48,7 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           SAMPLE_VOICE_ID: ${{ secrets.SAMPLE_VOICE_ID }}
+          ELEVENLABS_MODEL_ID: ${{ vars.ELEVENLABS_MODEL_ID }}
         run: npm run samples:books -- --check
 
   record:

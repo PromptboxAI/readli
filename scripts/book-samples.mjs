@@ -3,7 +3,7 @@
 //
 //   npm run samples:books -- [--only slug] [--force] [--dry-run] [--check]
 //
-// --check records nothing: when a book still needs a sample, it confirms the sample voice still exists in
+// --check records nothing: when a book still needs a sample, it confirms the sample voice still works in
 // ElevenLabs, so a pull request that adds a book fails before merge instead of the recording failing after.
 //
 // Reads ELEVENLABS_API_KEY and SAMPLE_VOICE_ID from .env.local (or the environment).
@@ -54,20 +54,30 @@ if (!dry && (!key || !voice)) {
 
 // The sample voice can disappear from ElevenLabs without anyone noticing (re-recording a Readli voice, or
 // guest-demo cleanup, deletes the old voice), and then every new book quietly goes without a sample.
-// Ask first, so the failure says exactly what to fix.
+// Try it first with one word (the same permission recording needs, a handful of characters), so the
+// failure says exactly what to fix.
+async function speak(text) {
+  return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
+    method: "POST",
+    headers: { "xi-api-key": key, "content-type": "application/json", accept: "audio/mpeg" },
+    body: JSON.stringify({ text, model_id: process.env.ELEVENLABS_MODEL_ID || DEFAULT_MODEL }),
+  });
+}
 if (!dry) {
-  const res = await fetch(`https://api.elevenlabs.io/v1/voices/${encodeURIComponent(voice)}`, { headers: { "xi-api-key": key } });
+  const res = await speak("Hello.");
   if (!res.ok) {
+    const body = await res.text();
     console.error(`${todo.length} book${todo.length === 1 ? " needs a sample" : "s need samples"}: ${todo.map((b) => b.slug).join(", ")}.`);
     console.error(
-      res.status === 404 || res.status === 400
+      body.includes("voice_not_found")
         ? "The SAMPLE_VOICE_ID voice no longer exists in ElevenLabs. Put the ID of the voice that reads the samples in the SAMPLE_VOICE_ID repository secret, ideally one made in ElevenLabs itself rather than through Readli, so Readli never deletes it."
-        : `ElevenLabs said ${res.status} when asked about the sample voice: ${await res.text()}`,
+        : `ElevenLabs said ${res.status} when trying the sample voice: ${body}`,
     );
     process.exit(1);
   }
+  await res.arrayBuffer();
   if (check) {
-    console.log(`Sample voice found. ${todo.map((b) => b.slug).join(", ")} will be recorded when this reaches main.`);
+    console.log(`Sample voice works. ${todo.map((b) => b.slug).join(", ")} will be recorded when this reaches main.`);
     process.exit(0);
   }
 }
@@ -81,11 +91,7 @@ for (const { slug, file, text } of todo) {
     console.log(`${slug}: ${text.length} characters`);
     continue;
   }
-  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
-    method: "POST",
-    headers: { "xi-api-key": key, "content-type": "application/json", accept: "audio/mpeg" },
-    body: JSON.stringify({ text, model_id: process.env.ELEVENLABS_MODEL_ID || DEFAULT_MODEL }),
-  });
+  const res = await speak(text);
   if (!res.ok) {
     console.error(`${slug}: ElevenLabs said ${res.status} ${await res.text()}`);
     process.exitCode = 1;
