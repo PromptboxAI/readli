@@ -103,6 +103,20 @@ describe("buying a gift", () => {
     expect(checkout.custom_text).toBeUndefined();
   });
 
+  it("holiday offer: a whole year bought by December 21 gives each family a 3rd storyteller; monthly doesn't", async () => {
+    const annual = setup(new Date("2026-12-10T15:00:00.000Z"));
+    await startGift(annual.ctx, { id: "ruth", email: "ruth@example.com" }, give({ plan: "annual" }));
+    expect(annual.tables.sponsorships![0]!.bonus_narrator_slots).toBe(1);
+
+    const monthly = setup(new Date("2026-12-10T15:00:00.000Z"));
+    await startGift(monthly.ctx, { id: "ruth", email: "ruth@example.com" }, give());
+    expect(monthly.tables.sponsorships![0]!.bonus_narrator_slots).toBeUndefined();
+
+    const late = setup(new Date("2026-12-22T15:00:00.000Z"));
+    await startGift(late.ctx, { id: "ruth", email: "ruth@example.com" }, give({ plan: "annual" }));
+    expect(late.tables.sponsorships![0]!.bonus_narrator_slots).toBeUndefined();
+  });
+
   it("monthly: once paid, waits for delivery with its first charge a month after it", async () => {
     const { sp, calls } = await paidGift();
     expect(sp()).toMatchObject({ status: "scheduled", provider_payment_ref: "pi_1", provider_subscription_ref: "sub_1" });

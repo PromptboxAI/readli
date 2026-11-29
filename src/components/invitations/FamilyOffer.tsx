@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { buttonPrimary } from "@/components/brand/buttons";
+import { FAMILY_OFFER_ID, PREVIEW_ENDED_EVENT } from "./offer-ids";
 import { RecipientLink } from "./RecipientPlay";
 
 interface Props {
@@ -24,10 +25,22 @@ interface Props {
  */
 export function FamilyOffer({ token, name, monthly, annual, monthlyCredits, savingsPercent, startHref, laterHref }: Props) {
   const [cycle, setCycle] = useState<"monthly" | "annual">("monthly");
+  // Once the preview plays to the end, the offer speaks to that moment and stands out (Kevin, 2026-11-29).
+  const [heard, setHeard] = useState(false);
+  useEffect(() => {
+    const onEnded = () => setHeard(true);
+    window.addEventListener(PREVIEW_ENDED_EVENT, onEnded);
+    return () => window.removeEventListener(PREVIEW_ENDED_EVENT, onEnded);
+  }, []);
   return (
-    <section aria-labelledby="new-h" className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-panel)] bg-sunshine/50 p-5 sm:p-6" data-testid="family-offer">
+    <section
+      id={FAMILY_OFFER_ID}
+      aria-labelledby="new-h"
+      className={`flex min-w-0 scroll-mt-24 flex-col gap-3 rounded-[var(--radius-panel)] bg-sunshine/50 p-5 transition-shadow sm:p-6 ${heard ? "ring-4 ring-coral-deep" : ""}`}
+      data-testid="family-offer"
+    >
       <h2 id="new-h" className="font-display text-2xl font-semibold">
-        New to Readli Family?
+        {heard ? `Keep ${name} reading every night` : "New to Readli Family?"}
       </h2>
       <p>Your children can hear {name} read classic storybooks, any night.</p>
       {startHref ? (

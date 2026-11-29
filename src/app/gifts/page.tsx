@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/home/sections";
 import { SamplePlayer } from "@/components/home/SamplePlayer";
 import { GiftBoxArt } from "@/components/invites/illustrations";
 import { formatPrice as dollars } from "@/lib/family/plan";
+import { giftOffer } from "@/lib/gifting/holiday-offer";
 import { giftSeason } from "@/lib/gifting/season";
 import { jsonLd, publicPageMetadata, webPageNode } from "@/lib/seo/site";
 import { sponsorshipContext } from "@/lib/sponsorship/http";
@@ -117,6 +118,12 @@ const FAQS: { q: string; a: string }[] = [
 export default async function GiftsPage() {
   const selling = Boolean(await sponsorshipContext({ newGifts: true }).catch(() => null));
   const season = giftSeason();
+  // Holiday offer (Kevin, 2026-11-29): only shown while gifts are on sale and the offer runs.
+  const offer = selling ? giftOffer() : null;
+  const plans = PLANS.map((p) => (offer && p.id === "annual" ? { ...p, badge: "3rd storyteller free" } : p));
+  const eachFamilyGets = offer
+    ? EACH_FAMILY_GETS.map((t) => (t.startsWith("Room for one more storyteller") ? "Room for two more storytellers of their own with a whole-year gift (holiday offer)" : t))
+    : EACH_FAMILY_GETS;
   const primary = selling ? { href: "/gift/family", label: "Give a gift" } : { href: "/try", label: "Record your voice free" };
   const ld = {
     "@context": "https://schema.org",
@@ -136,6 +143,13 @@ export default async function GiftsPage() {
         <section aria-labelledby="gifts-heading" className="bg-coral/15 px-4 pt-12 pb-14 sm:px-6 sm:pt-16">
           <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
             <div className="flex flex-col gap-5 text-center lg:text-left">
+              {offer && (
+                <p className="mx-auto flex w-fit flex-wrap items-center justify-center gap-x-2 rounded-full bg-ink px-4 py-1.5 text-sm font-bold text-white lg:mx-0" data-testid="gifts-offer">
+                  <span>{offer.headline}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-sunshine">{offer.deadline}</span>
+                </p>
+              )}
               <p className="text-sm font-extrabold tracking-[0.16em] text-coral-deep uppercase" data-testid="gifts-eyebrow">
                 {season ? "A Christmas gift for the grandkids" : "Readli gifts"}
               </p>
@@ -208,7 +222,7 @@ export default async function GiftsPage() {
               <p className="text-lg">You pay for one plan that covers up to {SPONSORED.households} families. Each family runs its own children and approvals.</p>
             </div>
             <ul className="mx-auto grid w-full max-w-3xl gap-5 sm:grid-cols-2">
-              {PLANS.map((p) => (
+              {plans.map((p) => (
                 <li key={p.id} className="relative flex flex-col gap-1 rounded-[var(--radius-panel)] bg-surface p-6 pt-8 text-center shadow-[6px_8px_0_rgba(40,53,72,0.12)]">
                   {p.badge && (
                     <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full border-[3px] border-ink bg-sunshine px-3 py-0.5 font-display text-sm font-semibold whitespace-nowrap">
@@ -224,7 +238,7 @@ export default async function GiftsPage() {
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 rounded-[var(--radius-panel)] bg-surface p-6 sm:p-8">
               <h3 className="font-display text-2xl font-semibold">Each family gets</h3>
               <ul className="flex flex-col gap-2">
-                {EACH_FAMILY_GETS.map((t) => (
+                {eachFamilyGets.map((t) => (
                   <li key={t} className="flex items-start gap-2">
                     <svg viewBox="0 0 24 24" className="mt-0.5 size-5 shrink-0 text-mint-deep" aria-hidden="true">
                       <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -234,6 +248,12 @@ export default async function GiftsPage() {
                 ))}
               </ul>
             </div>
+            {offer && (
+              <p className="mx-auto max-w-3xl text-center text-sm" data-testid="gifts-offer-terms">
+                Holiday offer: give a whole year by the end of December 21 (Eastern time) and every family on your gift gets room for a 3rd storyteller,
+                free for the whole gift. Monthly gifts aren&apos;t included.
+              </p>
+            )}
             <div className="flex justify-center">
               <Link href={primary.href} className={`${buttonPrimary} w-full sm:w-auto`}>
                 {primary.label}
