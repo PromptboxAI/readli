@@ -1,5 +1,6 @@
 import { coverSrc, DEMO_BOOKS } from "@/lib/content/demo-books";
 import { READLI_FABLES } from "./fables";
+import { FESTIVAL_OF_LIGHTS } from "./festival-of-lights";
 import { LIBRARY_TEXTS } from "./texts";
 
 /**
@@ -139,6 +140,16 @@ export const CATALOG: readonly CatalogBook[] = [
     tint: "bg-mint",
     edition: "readli-retelling-1",
     chapters: READLI_FABLES,
+  },
+  {
+    slug: "the-festival-of-lights",
+    title: "The Festival of Lights",
+    author: "Retold by Readli",
+    firstPublished: null,
+    coverUrl: "/covers/the-festival-of-lights.webp",
+    tint: "bg-sky",
+    edition: "readli-retelling-1",
+    chapters: FESTIVAL_OF_LIGHTS,
   },
 ];
 

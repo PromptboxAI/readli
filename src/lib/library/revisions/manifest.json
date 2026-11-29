@@ -1386,5 +1386,17 @@
    "sentences": 5552,
    "correction": true
   }
+ ],
+ "the-festival-of-lights": [
+  {
+   "slug": "the-festival-of-lights",
+   "revision": "f7d33c5ba363",
+   "edition": "readli-retelling-1",
+   "firstSeen": "2026-11-29T21:09:32.064Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 67
+  }
  ]
 }
