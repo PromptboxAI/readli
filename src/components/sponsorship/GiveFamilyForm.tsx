@@ -25,7 +25,25 @@ function christmas(today: string): string {
  * Give Readli Family to up to two families. The year is featured for Christmas; every line that makes
  * a promise (what's charged today, what it covers, when it renews) uses the approved copy with real dates.
  */
-export function GiveFamilyForm({ today, hasVoice, defaultGiverName, listeners }: { today: string; hasVoice: boolean; defaultGiverName: string; listeners: number }) {
+/** The holiday offer while it runs (worked out on the server), e.g. { headline, deadline: "Ends December 21 · 5 days left" }. */
+export interface GiftOffer {
+  headline: string;
+  deadline: string;
+}
+
+export function GiveFamilyForm({
+  today,
+  hasVoice,
+  defaultGiverName,
+  listeners,
+  offer = null,
+}: {
+  today: string;
+  hasVoice: boolean;
+  defaultGiverName: string;
+  listeners: number;
+  offer?: GiftOffer | null;
+}) {
   const id = useId();
   const [plan, setPlan] = useState<SponsorPlan>("annual");
   const [families, setFamilies] = useState<Family[]>([{ name: "", email: "", shareVoice: hasVoice }]);
@@ -76,9 +94,14 @@ export function GiveFamilyForm({ today, hasVoice, defaultGiverName, listeners }:
               <input type="radio" name="plan" value="annual" checked={plan === "annual"} onChange={() => setPlan("annual")} className="sr-only" />
               <span className="flex items-center justify-between gap-2">
                 <span className="font-display text-xl font-semibold">A whole year · {dollars(SPONSORED.annualCents)}</span>
-                <span className="rounded-full bg-coral-deep px-3 py-1 text-xs font-bold text-white">Best for Christmas</span>
+                <span className="rounded-full bg-coral-deep px-3 py-1 text-xs font-bold whitespace-nowrap text-white">{offer ? "3rd storyteller free" : "Best for Christmas"}</span>
               </span>
               <span>Paid today. Starts the day it arrives. Doesn&apos;t renew unless you choose to.</span>
+              {offer && (
+                <span className="mt-1 rounded-2xl bg-surface/80 px-3 py-2 text-sm" data-testid="holiday-offer-annual">
+                  <strong>Holiday offer:</strong> each family gets room for a 3rd storyteller, free for the whole year. {offer.deadline}.
+                </span>
+              )}
               <span className="sr-only">{year.choice}</span>
             </label>
             <label className={`${choice(plan === "monthly")} bg-lavender/50`}>
@@ -189,7 +212,11 @@ export function GiveFamilyForm({ today, hasVoice, defaultGiverName, listeners }:
         <div className="flex flex-col gap-1 text-sm">
           <p className="font-semibold">Each family gets</p>
           <ul className="list-disc pl-5">
-            <li>Your voice, once their parents approve it, plus one more storyteller</li>
+            <li>
+              {offer && plan === "annual"
+                ? "Your voice, once their parents approve it, plus two more storytellers (holiday offer)"
+                : "Your voice, once their parents approve it, plus one more storyteller"}
+            </li>
             <li>Up to 6 children with their own profiles</li>
             <li>{listeners} children listening at once</li>
           </ul>

@@ -4,6 +4,7 @@ import { buttonPrimary } from "@/components/brand/buttons";
 import { AdultPage, Eyebrow } from "@/components/invites/AdultPage";
 import { GiftBoxArt } from "@/components/invites/illustrations";
 import { GiveFamilyForm } from "@/components/sponsorship/GiveFamilyForm";
+import { giftOffer } from "@/lib/gifting/holiday-offer";
 import { SponsorDashboard } from "@/components/sponsorship/SponsorDashboard";
 import { currentAdult } from "@/lib/auth/adult";
 import { pricing } from "@/lib/content/pricing";
@@ -75,7 +76,7 @@ export default async function GiveFamilyPage({ searchParams }: { searchParams: P
             <h1 className="font-display text-4xl font-semibold sm:text-5xl">Give Readli Family as a gift</h1>
             <p className="max-w-2xl text-lg">You pay for one plan. Each family runs its own home, children and approvals.</p>
           </header>
-          <GiveFamilyForm today={today} hasVoice={voice?.status === "ready"} defaultGiverName="" listeners={(await pricing()).simultaneousListeners} />
+          <GiveFamilyForm today={today} hasVoice={voice?.status === "ready"} defaultGiverName="" listeners={(await pricing()).simultaneousListeners} offer={giftOffer()} />
         </>
       ) : gifts.length ? (
         <>

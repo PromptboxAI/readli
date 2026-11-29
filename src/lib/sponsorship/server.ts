@@ -5,6 +5,7 @@ import type { StripeApi } from "@/lib/billing/stripe-api";
 import { queueEmails, type QueuedEmail } from "@/lib/email/outbox";
 import { preferencesUrl } from "@/lib/email/preferences";
 import { READLI_INTRO, readliEmail } from "@/lib/email/templates";
+import { HOLIDAY_OFFER, offerBonusSlots } from "@/lib/gifting/holiday-offer";
 import { emailHash, hashInvitationToken, track } from "@/lib/invitations/server";
 import { ProviderRefCipher } from "@/lib/server/provider-ref";
 import type { SponsorshipChange } from "./events";
@@ -170,6 +171,13 @@ export async function startGift(ctx: SponsorshipContext, sponsor: { id: string; 
     "save gift",
   );
   const id = sp.id as string;
+  // Holiday offer: a whole year bought by December 21 gives each family a 3rd storyteller. Saved apart from the
+  // insert so a database without the column yet still sells gifts; its migration backfills those gifts.
+  const bonus = offerBonusSlots(gift.plan, clock(ctx));
+  if (bonus > 0) {
+    const { error } = await ctx.db.from("sponsorships").update({ bonus_narrator_slots: bonus }).eq("id", id);
+    if (error) console.error("holiday offer: couldn't save the bonus storyteller", error.message);
+  }
   // One family gets the whole gift; two start with an even split.
   const share = startingShares(gift.recipients.length);
   for (const [i, r] of gift.recipients.entries()) await addPlace(ctx, id, i + 1, r, new Date(schedule.accessStarts.getTime() + SPONSORED.invitationDays * 86_400_000), share);
@@ -210,6 +218,7 @@ export async function startGift(ctx: SponsorshipContext, sponsor: { id: string; 
     families: gift.recipients.length,
     voice_families: gift.recipients.filter((r) => r.shareVoice).length,
     lead_days: Math.round((gift.deliverAt.getTime() - clock(ctx).getTime()) / 86_400_000),
+    ...(bonus > 0 ? { offer: HOLIDAY_OFFER.id } : {}),
   }, sponsor.id);
   return { sponsorshipId: id, url: checkout.url };
 }
