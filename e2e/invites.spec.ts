@@ -32,7 +32,7 @@ test("inviting family adds a pending storyteller and shares no voice", async ({ 
 
 
 test("gift codes are checked before opening", async ({ page }) => {
-  await page.goto("/gift");
+  await page.goto("/gift/redeem");
   await page.getByRole("textbox", { name: "Gift code" }).fill("nope");
   await page.getByRole("button", { name: "Open my gift" }).click();
   await expect(page.getByText(/doesn.t look like a gift code/)).toBeVisible();
@@ -81,4 +81,15 @@ test("onboarding lets adults skip Follow Readli's Story", async ({ page }, info)
   await page.screenshot({ path: `e2e/screenshots/welcome-follow-${info.project.name}.png`, fullPage: true });
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("heading", { name: "You're all set" })).toBeVisible();
+});
+
+test("the gift landing page has one headline, the sample and one button, and links to redeeming a code", async ({ page }) => {
+  await page.goto("/gift");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Give them your voice at bedtime");
+  await expect(page.getByTestId("gift-media")).toBeVisible();
+  await expect(page.getByTestId("gift-cta")).toBeVisible();
+  await page.getByTestId("gift-redeem-link").click();
+  await expect(page).toHaveURL(/\/gift\/redeem$/);
+  await expect(page.getByRole("textbox", { name: "Gift code" })).toBeVisible();
+  await noOverflow(page);
 });
