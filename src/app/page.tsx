@@ -43,9 +43,9 @@ export default function HomePage() {
       <main>
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(siteLd)} />
         <Hero />
-        {/* Christmas season only (Nov 1 to Dec 25): the Christmas shelf sits right under the hero (Kevin, 2026-11-29). */}
-        <ChristmasShelf />
         <TryYourVoice />
+        {/* Christmas season only (Nov 1 to Dec 25): the Christmas shelf follows the voice demo (Kevin, 2026-11-29). */}
+        <ChristmasShelf />
         <HowFamiliesWork />
         <FamilyJourney />
         <KidsShelf />
