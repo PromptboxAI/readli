@@ -9,6 +9,7 @@ import { serverConfig } from "@/lib/server/config";
 import { fetchProviderModels } from "@/lib/voice/model-watch";
 import { endTesterPlanAction, grantTesterPlanAction, removeEmptyFamilyAction } from "./actions";
 import { adminDate } from "@/lib/admin/time";
+import { FAILED_DAYS } from "@/lib/admin/problems";
 
 export const metadata: Metadata = { title: "Readli admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -17,12 +18,19 @@ const n = (x: number) => x.toLocaleString("en-US");
 const day = (iso: string) => adminDate(iso);
 const SOURCE: Record<string, string> = { subscription: "Paid", gift: "Gift", donated: "Complimentary", trial: "Trial", tester: "Tester" };
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Stat({ label, value, note, noteHref }: { label: string; value: string; note?: string; noteHref?: string }) {
   return (
     <div className="rounded-3xl bg-surface p-4 ring-2 ring-ink/10">
       <p className="text-sm text-muted">{label}</p>
       <p className="font-display text-2xl font-semibold">{value}</p>
-      {note && <p className="text-sm text-muted">{note}</p>}
+      {note &&
+        (noteHref ? (
+          <Link href={noteHref} className="text-sm font-semibold text-coral-deep underline underline-offset-4">
+            {note}
+          </Link>
+        ) : (
+          <p className="text-sm text-muted">{note}</p>
+        ))}
     </div>
   );
 }
@@ -98,7 +106,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             />
             <Stat label="Family voices" value={n(t.voices)} />
             <Stat label="Narration libraries" value={n(t.libraries)} />
-            <Stat label="Narration jobs" value={`${n(t.jobsActive)} running`} note={t.jobsFailed ? `${n(t.jobsFailed)} failed` : undefined} />
+            <Stat label="Narration jobs" value={`${n(t.jobsActive)} running`} note={t.jobsFailed ? `${n(t.jobsFailed)} failed in ${FAILED_DAYS} days` : undefined} noteHref="/admin/problems#failed" />
             <Stat label="Voice previews, last 7 days" value={n(t.guestPreviews7d)} />
           </section>
 

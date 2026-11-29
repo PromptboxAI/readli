@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/admin/access";
 import { FAILED_DAYS, supportProblems, type ProblemJob } from "@/lib/admin/problems";
 import { adminDateTime } from "@/lib/admin/time";
 import { accountDb } from "@/lib/family/account-store";
-import { resumePreparationAction, stopPreparationAction } from "../families/[id]/actions";
+import { prepareFreeAction, resumePreparationAction, stopPreparationAction } from "../families/[id]/actions";
 
 export const metadata: Metadata = { title: "Problems | Readli admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -43,11 +43,14 @@ export default async function ProblemsPage() {
             {p.stuck.length === 0 ? <p className="text-muted">None.</p> : <Jobs jobs={p.stuck} running />}
           </section>
 
-          <section className="flex flex-col gap-2" aria-labelledby="failed-h">
+          <section id="failed" className="flex scroll-mt-6 flex-col gap-2" aria-labelledby="failed-h">
             <h2 id="failed-h" className="font-display text-2xl font-semibold">
               Failed preparations, last {FAILED_DAYS} days ({p.failed.length})
             </h2>
-            <p className="text-sm">Unused credits went back on their own. On the family page, prepare what&apos;s missing at Readli&apos;s cost, or refund what was used.</p>
+            <p className="text-sm">
+              Unused credits went back on their own. Retry prepares what&apos;s still missing from that book or chapter again, at Readli&apos;s cost, and takes you to the
+              family page to watch it. To refund what was used, open the family.
+            </p>
             {p.failed.length === 0 ? <p className="text-muted">None.</p> : <Jobs jobs={p.failed} />}
           </section>
 
@@ -94,11 +97,12 @@ export default async function ProblemsPage() {
 function Jobs({ jobs, running = false }: { jobs: ProblemJob[]; running?: boolean }) {
   return (
     <div className="overflow-x-auto rounded-[var(--radius-panel)] bg-surface ring-2 ring-ink/10">
-      <table className="w-full min-w-[820px] text-left text-sm" data-testid={running ? "problems-stuck" : "problems-failed"}>
+      <table className="w-full min-w-[1000px] text-left text-sm" data-testid={running ? "problems-stuck" : "problems-failed"}>
         <thead>
           <tr className="border-b-2 border-ink/10 text-xs font-bold uppercase tracking-[0.06em] text-muted">
             <th className="px-3 py-3">Family</th>
-            <th className="px-3 py-3">Book</th>
+            <th className="px-3 py-3">Book and voice</th>
+            <th className="px-3 py-3">Started by</th>
             <th className="px-3 py-3">Started</th>
             <th className="px-3 py-3">Sentences</th>
             <th className="px-3 py-3">{running ? "Last stored" : "Why"}</th>
@@ -117,14 +121,41 @@ function Jobs({ jobs, running = false }: { jobs: ProblemJob[]; running?: boolean
               </td>
               <td className="px-3 py-2">
                 {j.book}
+                {j.chapter !== null && <span className="text-muted">, chapter {j.chapter}</span>}
+                <span className="block text-xs">Voice: {j.voice}</span>
                 {j.free && <span className="block text-xs text-muted">Readli paid</span>}
                 {j.refunded && <span className="block text-xs font-semibold">Refunded</span>}
               </td>
-              <td className="whitespace-nowrap px-3 py-2">{adminDateTime(j.createdAt)}</td>
+              <td className="px-3 py-2">
+                {j.requestedById && j.requestedBy !== "A removed account" ? (
+                  <Link href={`/admin/accounts/${j.requestedById}`} className="break-all underline underline-offset-4">
+                    {j.requestedBy ?? "An account"}
+                  </Link>
+                ) : (
+                  <span className="text-muted">{j.requestedBy ?? "Not recorded"}</span>
+                )}
+              </td>
+              <td className="whitespace-nowrap px-3 py-2">
+                {adminDateTime(j.createdAt)}
+                {j.finishedAt && <span className="block text-xs text-muted">Stopped {adminDateTime(j.finishedAt)}</span>}
+              </td>
               <td className="px-3 py-2">
                 {j.ready} / {j.sentences}
               </td>
-              <td className="px-3 py-2">{running ? (j.lastStoredAt ? adminDateTime(j.lastStoredAt) : "Nothing yet") : (j.error ?? <span className="text-muted">Not recorded</span>)}</td>
+              <td className="px-3 py-2">
+                {running ? (
+                  j.lastStoredAt ? adminDateTime(j.lastStoredAt) : "Nothing yet"
+                ) : (
+                  <>
+                    {j.error ? <span className="break-words">{j.error}</span> : <span className="text-muted">Not recorded</span>}
+                    {j.failedSentences > 0 && (
+                      <span className="block text-xs text-muted">
+                        {j.failedSentences} {j.failedSentences === 1 ? "sentence" : "sentences"} failed
+                      </span>
+                    )}
+                  </>
+                )}
+              </td>
               <td className="px-3 py-2">
                 {running && (
                   <span className="flex justify-end gap-2">
@@ -137,6 +168,15 @@ function Jobs({ jobs, running = false }: { jobs: ProblemJob[]; running?: boolean
                       </form>
                     ))}
                   </span>
+                )}
+                {!running && j.voiceId && j.bookSlug && (
+                  <form action={prepareFreeAction} className="flex justify-end">
+                    <input type="hidden" name="householdId" value={j.householdId} />
+                    <input type="hidden" name="voiceId" value={j.voiceId} />
+                    <input type="hidden" name="book" value={j.bookSlug} />
+                    <input type="hidden" name="chapter" value={j.chapter ?? ""} />
+                    <button className={buttonSmall}>Retry</button>
+                  </form>
                 )}
               </td>
             </tr>

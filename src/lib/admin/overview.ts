@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { FAILED_DAYS } from "@/lib/admin/problems";
 
 type Row = Record<string, unknown>;
 
@@ -85,7 +86,7 @@ export async function adminOverview(db: SupabaseClient, at = new Date()): Promis
     count(db.from("voice_profiles").select("id", head).is("deleted_at", null), "count voices"),
     count(db.from("narration_libraries").select("key", head), "count libraries"),
     count(db.from("narration_jobs").select("id", head).in("status", ["queued", "running"]), "count jobs"),
-    count(db.from("narration_jobs").select("id", head).eq("status", "failed"), "count failed jobs"),
+    count(db.from("narration_jobs").select("id", head).eq("status", "failed").gte("created_at", new Date(at.getTime() - FAILED_DAYS * 86_400_000).toISOString()), "count failed jobs"),
     count(db.from("guest_sessions").select("id", head).gte("created_at", weekAgo), "count guest previews"),
     rows(db.from("household_entitlements").select("id, household_id, source, status, starts_at, ends_at").eq("status", "active"), "read plans"),
     rows(db.from("households").select("id, name, created_by, created_at").order("created_at", { ascending: false }).limit(FAMILY_LIMIT), "read families"),
