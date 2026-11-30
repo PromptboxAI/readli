@@ -9,7 +9,8 @@ import { publicLibrary } from "@/lib/library/public";
 
 /**
  * The Christmas stories shelf on the homepage (Kevin, 2026-11-29). Shown only during the gift season
- * (November 1 to December 25), so the homepage goes back to normal on its own on Boxing Day.
+ * (November 1 to December 25), so the homepage goes back to normal on its own on Boxing Day. It sits right
+ * after the hero, kept short so the voice demo is still near the top.
  */
 export function ChristmasShelf({ at = new Date() }: { at?: Date }) {
   const collection = getCollection("christmas-stories");
@@ -22,7 +23,7 @@ export function ChristmasShelf({ at = new Date() }: { at?: Date }) {
 
   return (
     <section aria-labelledby="christmas-heading" className="bg-coral/15" data-testid="home-christmas-shelf">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-14 lg:grid-cols-[1fr_1.25fr]">
+      <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1fr_1.25fr]">
         <div className="flex min-w-0 flex-col items-center gap-4 text-center lg:items-start lg:text-left">
           <p className="text-[13px] font-extrabold uppercase tracking-[0.16em] text-coral-deep">The Christmas shelf</p>
           <h2 id="christmas-heading" className="font-display text-3xl font-semibold sm:text-4xl">
@@ -41,7 +42,7 @@ export function ChristmasShelf({ at = new Date() }: { at?: Date }) {
           </div>
         </div>
         <div className="min-w-0">
-          <ul className="flex snap-x gap-4 overflow-x-auto pb-2 lg:justify-center">
+          <ul className="flex snap-x gap-4 overflow-x-auto pb-2 lg:justify-center-safe">
             {books.map((book) => (
               <li key={book.slug} className="w-28 shrink-0 snap-start sm:w-32">
                 <Link href={bookPath(book.slug)} className="block rounded-xl transition-transform hover:-translate-y-1">
