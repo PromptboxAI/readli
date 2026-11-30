@@ -1,6 +1,6 @@
 name: Book samples
 
-# Records the "How it starts" sample on /books/<slug> for any book that doesn't have one yet, in the
+# Records the "How it starts" sample on /books/<slug> for any book without one (or whose opening changed), in the
 # sample voice (Grandpa Kevin), and commits the mp3s to main. Runs whenever books change on main, so a
 # new book gets its sample automatically. Needs the ELEVENLABS_API_KEY and SAMPLE_VOICE_ID repository
 # secrets; with every sample already recorded it does nothing and needs neither.
@@ -51,7 +51,7 @@ jobs:
           # Commit as whoever made the change that needed the samples, so Vercel deploys it like theirs.
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
-          git commit -m "Record book samples for $(git diff --cached --name-only | xargs -n1 basename | sed 's/\.mp3$//' | paste -sd, - | sed 's/,/, /g')"
+          git commit -m "Record book samples for $(git diff --cached --name-only -- '*.mp3' | xargs -n1 basename | sed 's/\.mp3$//' | paste -sd, - | sed 's/,/, /g')"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep $((i * 5))
