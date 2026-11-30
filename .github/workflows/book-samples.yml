@@ -4,6 +4,10 @@ name: Book samples
 # sample voice (Grandpa Kevin), and commits the mp3s to main. Runs whenever books change on main, so a
 # new book gets its sample automatically. Needs the ELEVENLABS_API_KEY and SAMPLE_VOICE_ID repository
 # secrets; with every sample already recorded it does nothing and needs neither.
+#
+# On a pull request that changes books, the "check" job confirms the sample voice still works whenever a
+# book still needs a sample, so a dead SAMPLE_VOICE_ID fails the pull request instead of the recording
+# failing quietly after merge (as it did for The Festival of Lights).
 
 on:
   push:
@@ -12,17 +16,43 @@ on:
       - "src/lib/library/**"
       - "scripts/book-samples.mjs"
       - ".github/workflows/book-samples.yml"
+  pull_request:
+    paths:
+      - "src/lib/library/**"
+      - "scripts/book-samples.mjs"
+      - ".github/workflows/book-samples.yml"
   workflow_dispatch:
 
 concurrency:
-  group: book-samples
+  group: book-samples-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
   cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
+  check:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the sample voice can record the new books
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SAMPLE_VOICE_ID: ${{ secrets.SAMPLE_VOICE_ID }}
+          ELEVENLABS_MODEL_ID: ${{ vars.ELEVENLABS_MODEL_ID }}
+        run: npm run samples:books -- --check
+
   record:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

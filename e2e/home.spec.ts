@@ -2,7 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("homepage follows the design brief order with six books under the demo", async ({ page }, info) => {
   await page.goto("/");
-  const headings = await page.locator("main h2").allInnerTexts();
+  const all = await page.locator("main h2").allInnerTexts();
+  // In the Christmas season (Nov 1 to Dec 25) the Christmas shelf comes first, right after the hero.
+  const seasonal = await page.getByTestId("home-christmas-shelf").count();
+  if (seasonal) expect(all[0]).toContain("Night Before Christmas");
+  const headings = seasonal ? all.slice(1) : all;
   expect(headings.slice(0, 2)).toEqual(["Hear your voice tell a story.", "Pick a story to hear in your voice"]);
   expect(headings).toEqual(
     expect.arrayContaining(["How Readli Family Works", "One voice. Every grandchild. No distance between them.", "Start a family library"]),

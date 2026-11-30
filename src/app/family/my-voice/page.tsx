@@ -14,6 +14,8 @@ import { myVoices } from "@/lib/family/service";
 import { familyStore } from "@/lib/family/session";
 import { BackLink } from "@/components/family/BackLink";
 import { backFrom } from "@/lib/family/settings-nav";
+import { ShareClip } from "@/components/voice/ShareClip";
+import { clipSource } from "@/lib/voice/clip-source";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My voice | Readli" };
@@ -32,6 +34,7 @@ export default async function MyVoicePage({ searchParams }: { searchParams: Prom
   const parent = (page.state?.members ?? []).some((m) => m.adultId === me && m.role === "guardian" && m.removedAt === null);
   // Storytellers have their own free Readli Voice home, outside the family portal.
   if (page.session.account && !parent) redirect("/voice");
+  const clip = user && recording?.status === "ready" ? await clipSource(user) : null;
   return (
     <FamilyShell>
       <PreviewNote />
@@ -59,6 +62,7 @@ export default async function MyVoicePage({ searchParams }: { searchParams: Prom
           )}
         </section>
       )}
+      {clip && <ShareClip previewId={clip.previewId} content={clip.content} />}
       <h2 className="font-display text-2xl font-semibold">Who can use it</h2>
       <p className="max-w-2xl text-lg">
         Your voice is private by default. Sharing it with a family makes it available to that family&apos;s parents,
