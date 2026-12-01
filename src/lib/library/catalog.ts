@@ -111,6 +111,14 @@ const ADDED: readonly UpcomingBook[] = [
   { slug: "the-reluctant-dragon", title: "The Reluctant Dragon", author: "Kenneth Grahame", firstPublished: 1898, approxMinutes: 47 },
   { slug: "the-adventures-of-peter-cottontail", title: "The Adventures of Peter Cottontail", author: "Thornton W. Burgess", firstPublished: 1914, approxMinutes: 82 },
   { slug: "the-secret-garden", title: "The Secret Garden", author: "Frances Hodgson Burnett", firstPublished: 1911, approxMinutes: 426 },
+  // Kevin, 2026-12-01: seven Christmas classics for the holiday shelf.
+  { slug: "a-christmas-carol", title: "A Christmas Carol", author: "Charles Dickens", firstPublished: 1843, approxMinutes: 154 },
+  { slug: "the-gift-of-the-magi", title: "The Gift of the Magi", author: "O. Henry", firstPublished: 1905, approxMinutes: 11 },
+  { slug: "the-snow-queen", title: "The Snow Queen", author: "Hans Christian Andersen", firstPublished: 1844, approxMinutes: 63 },
+  { slug: "christmas-every-day", title: "Christmas Every Day", author: "W. D. Howells", firstPublished: 1892, approxMinutes: 15 },
+  { slug: "the-nutcracker-and-the-mouse-king", title: "The Nutcracker and the Mouse King", author: "E. T. A. Hoffmann", firstPublished: 1816, approxMinutes: 117 },
+  { slug: "yes-virginia-there-is-a-santa-claus", title: "Yes, Virginia, There Is a Santa Claus", author: "Francis P. Church", firstPublished: 1897, approxMinutes: 3 },
+  { slug: "a-letter-from-santa-claus", title: "A Letter from Santa Claus", author: "Mark Twain", firstPublished: 1875, approxMinutes: 3 },
 ].map((b) => ({ ...b, coverUrl: `/covers/${b.slug}.webp` }));
 
 export const CATALOG: readonly CatalogBook[] = [

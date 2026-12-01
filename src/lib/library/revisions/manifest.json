@@ -1398,5 +1398,89 @@
    "current": true,
    "sentences": 67
   }
+ ],
+ "a-christmas-carol": [
+  {
+   "slug": "a-christmas-carol",
+   "revision": "188f85ac7d2e",
+   "edition": "gutenberg-46",
+   "firstSeen": "2026-12-01T23:47:52.000Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 1743
+  }
+ ],
+ "the-gift-of-the-magi": [
+  {
+   "slug": "the-gift-of-the-magi",
+   "revision": "4972957e442f",
+   "edition": "gutenberg-7256",
+   "firstSeen": "2026-12-01T23:47:52.000Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 154
+  }
+ ],
+ "the-snow-queen": [
+  {
+   "slug": "the-snow-queen",
+   "revision": "bc9ba924d9f8",
+   "edition": "gutenberg-66688",
+   "firstSeen": "2026-12-01T23:47:52.000Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 370
+  }
+ ],
+ "christmas-every-day": [
+  {
+   "slug": "christmas-every-day",
+   "revision": "f09f13433f31",
+   "edition": "gutenberg-22519",
+   "firstSeen": "2026-12-01T23:47:52.000Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 141
+  }
+ ],
+ "the-nutcracker-and-the-mouse-king": [
+  {
+   "slug": "the-nutcracker-and-the-mouse-king",
+   "revision": "b1d9d5b18a63",
+   "edition": "wikisource-nutcracker-and-mouse-king",
+   "firstSeen": "2026-12-01T23:47:52.000Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 775
+  }
+ ],
+ "yes-virginia-there-is-a-santa-claus": [
+  {
+   "slug": "yes-virginia-there-is-a-santa-claus",
+   "revision": "832007821f20",
+   "edition": "wikisource-is-there-a-santa-claus-new-york-sun-1897",
+   "firstSeen": "2026-12-01T23:47:52.000Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 33
+  }
+ ],
+ "a-letter-from-santa-claus": [
+  {
+   "slug": "a-letter-from-santa-claus",
+   "revision": "21c8ef317e02",
+   "edition": "wikisource-a-letter-from-santa-claus",
+   "firstSeen": "2026-12-01T23:47:52.000Z",
+   "lastSeen": null,
+   "published": true,
+   "current": true,
+   "sentences": 27
+  }
  ]
 }
