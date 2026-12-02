@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "scan:language": "node --no-warnings scripts/language-scan.mjs",
     "seo:dates": "node --experimental-transform-types --no-warnings --import ./scripts/ts-alias.mjs scripts/content-dates.mjs",
+    "fetch:book": "node --use-env-proxy --experimental-transform-types --no-warnings scripts/fetch-book.mjs",
     "samples:books": "node --experimental-transform-types --no-warnings --import ./scripts/ts-alias.mjs scripts/book-samples.mjs"
   },
   "dependencies": {
