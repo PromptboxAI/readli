@@ -53,11 +53,22 @@
  * Disobedience; The Real Mother Goose keeps 66 gentle rhymes; and The Secret Garden's India passages no longer
  * use "native", "blacks" or "heathen", Mary stamps and shouts rather than hitting, the cholera is told gently,
  * wench is lass, Colin "can't walk" rather than being called a cripple, and Jem Fettleworth is lazy, not violent.
+ * Kevin, 2026-12-01: seven Christmas classics. Their edits, kept on re-import: A Christmas Carol's Dick Wilkins is
+ * Richard, Tiny Tim "walked with a crutch" rather than being called a cripple, and Scrooge's capitals are normal case;
+ * the Snow Queen (Gutenberg 66688, in seven parts) leaves out the tiger-lily's funeral pyre and the hyacinths' biers,
+ * her robbers chase the coachman off rather than killing him, and the robber-maiden tickles the reindeer with a feather,
+ * not a dagger; the Nutcracker's battle knocks toys over instead of biting off heads, Lady Mouserings' sons are carried
+ * off to the forest and she runs away with a sore tail, and the Mouse-King is beaten and runs away rather than lying in
+ * his blood; Della says "If Jim doesn't faint"; Christmas Every Day's cannon covers the men in sugar; and Twain's letter
+ * no longer warns that George "will die someday" and has its ellipses tidied.
  */
 import type { CatalogBook } from "../catalog";
 import AChildsGardenOfVerses from "./a-childs-garden-of-verses.json";
+import AChristmasCarol from "./a-christmas-carol.json";
+import ALetterFromSantaClaus from "./a-letter-from-santa-claus.json";
 import AlicesAdventuresInWonderland from "./alices-adventures-in-wonderland.json";
 import BeautyAndTheBeast from "./beauty-and-the-beast.json";
+import ChristmasEveryDay from "./christmas-every-day.json";
 import Cinderella from "./cinderella.json";
 import FivePeasFromOnePod from "./five-peas-from-one-pod.json";
 import GoldilocksAndTheThreeBears from "./goldilocks-and-the-three-bears.json";
@@ -87,6 +98,7 @@ import TheElvesAndTheShoemaker from "./the-elves-and-the-shoemaker.json";
 import TheEmperorsNewClothes from "./the-emperors-new-clothes.json";
 import TheFishermanAndHisWife from "./the-fisherman-and-his-wife.json";
 import TheFrogPrince from "./the-frog-prince.json";
+import TheGiftOfTheMagi from "./the-gift-of-the-magi.json";
 import TheGingerbreadMan from "./the-gingerbread-man.json";
 import TheGoldenGoose from "./the-golden-goose.json";
 import TheHappyFamily from "./the-happy-family.json";
@@ -96,12 +108,14 @@ import TheLeapingMatch from "./the-leaping-match.json";
 import TheLionAndTheMouse from "./the-lion-and-the-mouse.json";
 import TheLittleRedHen from "./the-little-red-hen.json";
 import TheNightingale from "./the-nightingale.json";
+import TheNutcrackerAndTheMouseKing from "./the-nutcracker-and-the-mouse-king.json";
 import TheOwlAndThePussyCat from "./the-owl-and-the-pussy-cat.json";
 import ThePrincessAndThePea from "./the-princess-and-the-pea.json";
 import TheQueenBee from "./the-queen-bee.json";
 import TheRealMotherGoose from "./the-real-mother-goose.json";
 import TheReluctantDragon from "./the-reluctant-dragon.json";
 import TheSecretGarden from "./the-secret-garden.json";
+import TheSnowQueen from "./the-snow-queen.json";
 import TheStarMoney from "./the-star-money.json";
 import TheStoryOfMissMoppet from "./the-story-of-miss-moppet.json";
 import TheTailorOfGloucester from "./the-tailor-of-gloucester.json";
@@ -131,11 +145,15 @@ import UncleWiggilysThanksgiving from "./uncle-wiggilys-thanksgiving.json";
 import WhenWeWereVeryYoung from "./when-we-were-very-young.json";
 import WinnieThePooh from "./winnie-the-pooh.json";
 import WynkenBlynkenAndNod from "./wynken-blynken-and-nod.json";
+import YesVirginiaThereIsASantaClaus from "./yes-virginia-there-is-a-santa-claus.json";
 
 export const LIBRARY_TEXTS: Record<string, Pick<CatalogBook, "edition" | "chapters"> | undefined> = {
   "a-childs-garden-of-verses": AChildsGardenOfVerses,
+  "a-christmas-carol": AChristmasCarol,
+  "a-letter-from-santa-claus": ALetterFromSantaClaus,
   "alices-adventures-in-wonderland": AlicesAdventuresInWonderland,
   "beauty-and-the-beast": BeautyAndTheBeast,
+  "christmas-every-day": ChristmasEveryDay,
   "cinderella": Cinderella,
   "five-peas-from-one-pod": FivePeasFromOnePod,
   "goldilocks-and-the-three-bears": GoldilocksAndTheThreeBears,
@@ -165,6 +183,7 @@ export const LIBRARY_TEXTS: Record<string, Pick<CatalogBook, "edition" | "chapte
   "the-emperors-new-clothes": TheEmperorsNewClothes,
   "the-fisherman-and-his-wife": TheFishermanAndHisWife,
   "the-frog-prince": TheFrogPrince,
+  "the-gift-of-the-magi": TheGiftOfTheMagi,
   "the-gingerbread-man": TheGingerbreadMan,
   "the-golden-goose": TheGoldenGoose,
   "the-happy-family": TheHappyFamily,
@@ -174,12 +193,14 @@ export const LIBRARY_TEXTS: Record<string, Pick<CatalogBook, "edition" | "chapte
   "the-lion-and-the-mouse": TheLionAndTheMouse,
   "the-little-red-hen": TheLittleRedHen,
   "the-nightingale": TheNightingale,
+  "the-nutcracker-and-the-mouse-king": TheNutcrackerAndTheMouseKing,
   "the-owl-and-the-pussy-cat": TheOwlAndThePussyCat,
   "the-princess-and-the-pea": ThePrincessAndThePea,
   "the-queen-bee": TheQueenBee,
   "the-real-mother-goose": TheRealMotherGoose,
   "the-reluctant-dragon": TheReluctantDragon,
   "the-secret-garden": TheSecretGarden,
+  "the-snow-queen": TheSnowQueen,
   "the-star-money": TheStarMoney,
   "the-story-of-miss-moppet": TheStoryOfMissMoppet,
   "the-tailor-of-gloucester": TheTailorOfGloucester,
@@ -209,4 +230,5 @@ export const LIBRARY_TEXTS: Record<string, Pick<CatalogBook, "edition" | "chapte
   "when-we-were-very-young": WhenWeWereVeryYoung,
   "winnie-the-pooh": WinnieThePooh,
   "wynken-blynken-and-nod": WynkenBlynkenAndNod,
+  "yes-virginia-there-is-a-santa-claus": YesVirginiaThereIsASantaClaus,
 };
