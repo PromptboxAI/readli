@@ -18,7 +18,8 @@ export const SAMPLE_REWARDS: RewardsState = {
   completed: new Set<ActivityId>(["family_account", "family_library"]),
   pendingReferrals: 1,
   monthsEarned12: 1,
-  monthsBanked: 1,
+  monthsBanked: 0,
+  monthsApplied: 1,
 };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -38,6 +39,7 @@ export function RewardsTracker({
   const p = progress(state, config);
   const pct = Math.round((p.starterDone / p.starterTotal) * 100);
   const nextId = ACTIVITIES.find((a) => !state.completed.has(a.id))?.id;
+  const earned = state.monthsBanked + (state.monthsApplied ?? 0);
 
   async function copy() {
     try {
@@ -103,19 +105,27 @@ export function RewardsTracker({
           <h2 id="earned-heading" className="font-display text-2xl font-semibold">
             Your free months
           </h2>
-          <div className={`flex items-center gap-3 rounded-2xl p-4 ${state.monthsBanked > 0 ? "bg-mint" : "bg-surface/80"}`}>
+          <div className={`flex items-center gap-3 rounded-2xl p-4 ${earned > 0 ? "bg-mint" : "bg-surface/80"}`}>
             <span aria-hidden="true" className="text-3xl">
-              {state.monthsBanked > 0 ? "🎉" : "🎁"}
+              {earned > 0 ? "🎉" : "🎁"}
             </span>
             <span>
-              <span className="block font-display text-lg font-semibold">{plural(state.monthsBanked, "free month")} ready to use</span>
-              <span className="block text-sm">Each one covers a month of your Readli Family subscription.</span>
+              <span className="block font-display text-lg font-semibold" data-testid="rewards-months-earned">
+                {plural(earned, "free month")} earned
+              </span>
+              <span className="block text-sm">
+                {earned === 0
+                  ? "Each friend who joins and pays for Readli Family earns you a month."
+                  : state.monthsBanked > 0
+                    ? `${plural(state.monthsBanked, "month")} will be added to your Readli Family plan as soon as it's active.`
+                    : "Added to your Readli Family plan: you won't be charged for those months."}
+              </span>
             </span>
           </div>
           <p className="text-sm">
             {state.pendingReferrals > 0
-              ? `${plural(state.pendingReferrals, "friend")} on the way: each earns you a month after their ${ordinal(config.referralPaidCyclesRequired)} paid month.`
-              : "No referrals on the way yet."}
+              ? `${plural(state.pendingReferrals, "friend")} on the way: you get a month free once they become a paying member.`
+              : "No friends on the way yet."}
           </p>
           <p className="text-sm">
             You can earn {plural(p.monthsLeftThisYear, "more month")} in the next 12 months (up to {config.referralMonthsPerRolling12} a year).
@@ -124,11 +134,11 @@ export function RewardsTracker({
 
         <section id="refer" aria-labelledby="refer-heading" className="flex scroll-mt-24 flex-col gap-3 rounded-[var(--radius-panel)] bg-mint/50 p-6">
           <h2 id="refer-heading" className="font-display text-2xl font-semibold">
-            Share Readli with a friend
+            Give a month, get a month
           </h2>
           <p>
-            When a new family joins with your link and pays for their {ordinal(config.referralPaidCyclesRequired)} month of Readli Family,
-            you get a month free.
+            Share your link with a friend. Their family gets its first month of Readli Family free, and once they become a paying member, you
+            get a month free too.
           </p>
           <p className="break-all rounded-2xl bg-surface p-3 font-mono text-sm" data-testid="referral-link">
             {link.replace(/^https?:\/\//, "")}
@@ -142,20 +152,18 @@ export function RewardsTracker({
       <p className="text-sm text-muted" data-testid="rewards-fine-print">
         Rewards are for grown-ups in a Readli Family account. A referral counts for a new household that pays for Readli Family
         itself: not your own household or another account of yours, not someone who has had Readli Family before, and only once per
-        family. Gifts and free months don&apos;t count as paid months. A free month covers your subscription price only; it
-        doesn&apos;t add narration minutes. Following or liking Readli on social media never earns rewards.
+        family. Your free month is earned once your friend&apos;s first paid charge goes through; their free month, gifts and free
+        months don&apos;t count as payments. A free month pauses your subscription charge for one month; it doesn&apos;t add narration
+        minutes. Following or liking Readli on social media never earns rewards.
       </p>
     </div>
   );
 }
 
-function ordinal(n: number) {
-  return ["zeroth", "first", "second", "third", "fourth", "fifth", "sixth"][n] ?? `${n}th`;
-}
-
 /** Compact tracker for the Family dashboard. No props. */
 export function RewardsCard({ state = SAMPLE_REWARDS }: { state?: RewardsState }) {
   const p = progress(state);
+  const earned = state.monthsBanked + (state.monthsApplied ?? 0);
   return (
     <Link
       href="/rewards"
@@ -170,7 +178,7 @@ export function RewardsCard({ state = SAMPLE_REWARDS }: { state?: RewardsState }
         <span className="block font-display text-xl font-semibold">Readli Rewards</span>
         <span className="block text-sm">
           {p.starterDone} of {p.starterTotal} stickers collected.{" "}
-          {state.monthsBanked > 0 ? `${plural(state.monthsBanked, "free month")} ready.` : "Refer a friend to earn a free month."}
+          {earned > 0 ? `${plural(earned, "free month")} earned.` : "Give a friend a month free, and get one too."}
         </span>
       </span>
     </Link>

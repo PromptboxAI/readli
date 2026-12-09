@@ -7,6 +7,7 @@ import { buttonSecondary } from "@/components/brand/buttons";
 import { AdultPage, Eyebrow } from "@/components/invites/AdultPage";
 import { StartFamilyPlan } from "@/components/onboarding/StartFamilyPlan";
 import { StartStepper } from "@/components/onboarding/StartStepper";
+import { FriendMonthNote } from "@/components/rewards/FriendMonthNote";
 import { ACCOUNT_TYPES } from "@/lib/accounts/accounts";
 import { familyCheckoutOpen } from "@/lib/accounts/checkout";
 import { billingConfig } from "@/lib/billing/config";
@@ -84,6 +85,7 @@ export default async function StartPlanPage({ searchParams }: { searchParams: Pr
           Checkout was canceled. Nothing was charged. Choose a plan when you&apos;re ready.
         </p>
       )}
+      {paymentsOn && <FriendMonthNote />}
       {!paymentsOn && (
         <p data-testid="checkout-off" className="rounded-2xl bg-sunshine/35 p-4 text-lg">
           Checkout isn&apos;t switched on yet, so nothing will be charged.

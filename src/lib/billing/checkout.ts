@@ -1,4 +1,5 @@
 import type { HouseholdEntitlement } from "@/lib/family/model";
+import { addMonths } from "@/lib/narration/credits";
 import type { PlanConfig } from "@/lib/family/plan";
 import { catalogItem, type CatalogItem } from "./catalog";
 
@@ -68,4 +69,9 @@ export function deferredStart(startsAfter: string | null, now = new Date()): { t
     ...(Date.parse(startsAfter) - now.getTime() >= MIN_DEFERRAL_MS ? { trial_end: Math.floor(Date.parse(startsAfter) / 1000) } : {}),
     metadata: { starts_after: startsAfter },
   };
+}
+
+/** Give a month, get a month: when a referred family's first month free ends (seconds, for Stripe's trial_end). */
+export function referralTrialEnd(now = new Date()): number {
+  return Math.floor(Date.parse(addMonths(now.toISOString(), 1)) / 1000);
 }

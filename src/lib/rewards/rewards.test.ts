@@ -17,6 +17,8 @@ import {
 } from "./rewards";
 
 const ON = { ...DEFAULT_REWARDS, programPublic: true };
+const OFF_ = { ...DEFAULT_REWARDS, programPublic: false };
+const TWO = { ...ON, referralPaidCyclesRequired: 2 };
 const AT = new Date("2027-03-01T00:00:00Z");
 const day = (n: number) => new Date(AT.getTime() + n * 86_400_000);
 
@@ -40,9 +42,10 @@ describe("Readli Rewards activities", () => {
 });
 
 describe("settings", () => {
-  it("default to Kevin's limits with the program off", () => {
-    expect(DEFAULT_REWARDS).toEqual({ programPublic: false, trialDays: 14, trialCredits: 10, referralPaidCyclesRequired: 2, referralMonthsPerRolling12: 3 });
+  it("default to give a month, get a month with the program on", () => {
+    expect(DEFAULT_REWARDS).toEqual({ programPublic: true, trialDays: 14, trialCredits: 10, referralPaidCyclesRequired: 1, referralMonthsPerRolling12: 3 });
     expect(rewardsConfig({} as NodeJS.ProcessEnv)).toEqual(DEFAULT_REWARDS);
+    expect(rewardsConfig({ REWARDS_PROGRAM_PUBLIC: "false" } as unknown as NodeJS.ProcessEnv).programPublic).toBe(false);
   });
 
   it("are adjustable by admin settings", () => {
@@ -51,10 +54,11 @@ describe("settings", () => {
     expect(rewardsConfig({ REWARDS_TRIAL_DAYS: "-1", REWARDS_REFERRAL_PAID_CYCLES: "0" } as unknown as NodeJS.ProcessEnv)).toMatchObject({ trialDays: 14, referralPaidCyclesRequired: 1 });
   });
 
-  it("stay hidden in production until the program is public", () => {
-    expect(rewardsVisible(DEFAULT_REWARDS, { VERCEL_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+  it("stay hidden in production while the program is switched off", () => {
+    const OFF = { ...DEFAULT_REWARDS, programPublic: false };
+    expect(rewardsVisible(OFF, { VERCEL_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toBe(false);
     expect(rewardsVisible(ON, { VERCEL_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toBe(true);
-    expect(rewardsVisible(DEFAULT_REWARDS, { VERCEL_ENV: "preview" } as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(rewardsVisible(OFF, { VERCEL_ENV: "preview" } as unknown as NodeJS.ProcessEnv)).toBe(true);
   });
 });
 
@@ -70,16 +74,17 @@ describe("free trial", () => {
   it("is refused to returning customers, duplicate accounts and while the program is off", () => {
     expect(trialEligibility({ adultsHadFamilyBefore: true, sharedSignalUsedForTrial: false }, ON)).toEqual({ eligible: false, reason: "not_new" });
     expect(trialEligibility({ adultsHadFamilyBefore: false, sharedSignalUsedForTrial: true }, ON)).toEqual({ eligible: false, reason: "duplicate_account" });
-    expect(trialEligibility({ adultsHadFamilyBefore: false, sharedSignalUsedForTrial: false }, DEFAULT_REWARDS)).toEqual({ eligible: false, reason: "program_off" });
+    expect(trialEligibility({ adultsHadFamilyBefore: false, sharedSignalUsedForTrial: false }, OFF_)).toEqual({ eligible: false, reason: "program_off" });
   });
 });
 
 describe("referrals", () => {
   it("qualify only after the referred household's second successful paid month", () => {
-    expect(referralStatus(facts({ successfulPaidCycles: 0 }), ON)).toEqual({ status: "pending", cyclesLeft: 2 });
-    expect(referralStatus(facts({ successfulPaidCycles: 1 }), ON)).toEqual({ status: "pending", cyclesLeft: 1 });
-    expect(referralStatus(facts({ successfulPaidCycles: 2 }), ON)).toEqual({ status: "qualified" });
-    expect(grantReferralMonth(facts({ successfulPaidCycles: 1 }), [], AT, ON)).toEqual({ granted: false, reason: "not_qualified" });
+    expect(referralStatus(facts({ successfulPaidCycles: 0 }), ON)).toEqual({ status: "pending", cyclesLeft: 1 });
+    expect(referralStatus(facts({ successfulPaidCycles: 1 }), ON)).toEqual({ status: "qualified" });
+    expect(grantReferralMonth(facts({ successfulPaidCycles: 0 }), [], AT, ON)).toEqual({ granted: false, reason: "not_qualified" });
+    expect(referralStatus(facts({ successfulPaidCycles: 1 }), TWO)).toEqual({ status: "pending", cyclesLeft: 1 });
+    expect(referralStatus(facts({ successfulPaidCycles: 2 }), TWO)).toEqual({ status: "qualified" });
     expect(grantReferralMonth(facts(), [], AT, ON)).toEqual({ granted: true, month: { householdId: "hA", referredHouseholdId: "hB", grantedAt: AT } });
   });
 
@@ -103,7 +108,7 @@ describe("referrals", () => {
   });
 
   it("earn nothing while the program is off", () => {
-    expect(grantReferralMonth(facts(), [], AT, DEFAULT_REWARDS)).toEqual({ granted: false, reason: "program_off" });
+    expect(grantReferralMonth(facts(), [], AT, OFF_)).toEqual({ granted: false, reason: "program_off" });
   });
 });
 
