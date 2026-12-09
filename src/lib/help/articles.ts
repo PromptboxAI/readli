@@ -514,7 +514,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
     question: "How do referral rewards work?",
     status: "published",
     answer: [
-      "Readli Rewards celebrates getting started, like setting up your library and inviting a storyteller. When a family you refer starts a qualifying plan, you may earn a reward. Eligibility rules will be published before rewards launch.",
+      "Give a month, get a month. Share your link from [Readli Rewards](/rewards). A family that joins Readli Family with it gets its first month free, and once they become a paying member, you get a month free too.",
+      "Your free month is added to your Readli Family plan automatically: you're not charged for one extra month. If you don't have an active plan yet, it waits until you do. You can earn up to three free months in any 12 months.",
+      "A referral counts once per family, for a household that's new to Readli Family. Your own household, your other accounts and families who've had Readli Family before don't count. A free month never adds narration credits.",
     ],
     keywords: ["refer", "rewards", "free month", "invite a friend"],
     related: ["gift-memberships", "family-plan-included"],

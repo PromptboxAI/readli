@@ -5,6 +5,7 @@ import { ReadiMascot } from "@/components/brand/ReadiMascot";
 import { buttonPrimary, buttonSecondary } from "@/components/brand/buttons";
 import { PlanList } from "@/components/accounts/PlanList";
 import { AdultPage } from "@/components/invites/AdultPage";
+import { FriendMonthNote } from "@/components/rewards/FriendMonthNote";
 import { ACCOUNT_TYPES, signupPath, signupStart } from "@/lib/accounts/accounts";
 import { DEFAULT_PLAN, formatPrice } from "@/lib/family/plan";
 import { currentAdult } from "@/lib/auth/adult";
@@ -24,6 +25,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         <h1 className="font-display text-4xl font-semibold sm:text-5xl">How would you like to join?</h1>
         <p className="max-w-xl text-lg">Start a family library for your kids, or share your voice with a family that loves you.</p>
       </header>
+      <FriendMonthNote />
       <div className="grid gap-5 md:grid-cols-2" data-testid="signup-options">
         <section aria-labelledby="opt-family" className="flex flex-col gap-4 rounded-[var(--radius-panel)] bg-sunshine/60 p-6 ring-2 ring-ink/10 sm:p-8">
           <div>

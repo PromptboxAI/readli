@@ -1,5 +1,8 @@
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { StripeApi } from "@/lib/billing/stripe-api";
+import { subscriptionPaidUntil } from "@/lib/gifting/server";
+import { addMonths } from "@/lib/narration/credits";
 import type { ActivityId, RewardsState } from "./rewards";
 
 /**
@@ -62,21 +65,80 @@ export async function attributeReferral(db: SupabaseClient, code: string, userId
 }
 
 /**
- * For the payments webhook: the referred household paid a monthly charge itself. Returns true when
- * that payment earned its referrer a free month. Trial, gift, donated and reward months must not be
- * reported here.
+ * Give a month, get a month: whether a household checking out for Readli Family gets its first month
+ * free. Only for a household a friend referred (and the referral wasn't rejected) that has never had a
+ * Readli Family subscription of its own, so it can't be had twice.
  */
-export async function recordReferralPaidCycle(db: SupabaseClient, householdId: string): Promise<boolean> {
-  const { data, error } = await db.rpc("record_referral_paid_cycle", { p_household: householdId });
-  if (error) throw new Error(`record paid cycle: ${error.message}`);
-  return data === true;
+export async function friendFreeMonth(db: SupabaseClient, householdId: string): Promise<boolean> {
+  const [referral, plans] = await Promise.all([
+    q(db.from("referrals").select("id").eq("referred_household_id", householdId).is("rejected_reason", null).limit(1), "read referral"),
+    q(db.from("household_entitlements").select("id").eq("household_id", householdId).eq("source", "subscription").limit(1), "read plans"),
+  ]);
+  return referral.length > 0 && plans.length === 0;
 }
 
-/** For billing: uses one banked free month to waive this month's subscription charge, if there is one. */
-export async function useRewardMonth(db: SupabaseClient, householdId: string): Promise<boolean> {
-  const { data, error } = await db.rpc("use_reward_month", { p_household: householdId });
-  if (error) throw new Error(`use reward month: ${error.message}`);
-  return data === true;
+/**
+ * For the payments webhook: the referred household paid a subscription invoice itself (more than $0).
+ * Counted once per invoice. Returns the reward month's id when this payment earned its referrer a free
+ * month, or null. Free months, gifts and $0 invoices must not be reported here.
+ */
+export async function recordReferralPayment(db: SupabaseClient, householdId: string, invoiceRef: string): Promise<string | null> {
+  const { data, error } = await db.rpc("record_referral_payment", { p_household: householdId, p_invoice: invoiceRef });
+  if (error) throw new Error(`record referral payment: ${error.message}`);
+  return typeof data === "string" && data ? data : null;
+}
+
+/**
+ * Adds a household's earned free months to its Readli Family plan: like a gift, Stripe bills nothing for
+ * one more month after the time already paid for. A month waits (stays banked) while the household has
+ * no active subscription, or one that's set to cancel, and is added the next time this runs. The Stripe
+ * key is per month, so a month is never added twice. Returns how many months were added.
+ */
+export async function applyRewardMonths(db: SupabaseClient, stripe: StripeApi, householdId: string): Promise<number> {
+  const grants = await q(db.from("reward_grants").select("id").eq("household_id", householdId).is("applied_at", null).order("granted_at"), "read reward months");
+  if (!grants.length) return 0;
+  const [plan] = await q(
+    db
+      .from("household_entitlements")
+      .select("provider_subscription_ref")
+      .eq("household_id", householdId)
+      .eq("source", "subscription")
+      .eq("status", "active")
+      .not("provider_subscription_ref", "is", null)
+      .order("starts_at", { ascending: false })
+      .limit(1),
+    "read plan",
+  );
+  const subscriptionRef = plan?.provider_subscription_ref as string | undefined;
+  if (!subscriptionRef) return 0;
+  let added = 0;
+  for (const grant of grants) {
+    const sub = await stripe.getSubscription(subscriptionRef);
+    const paidUntil = subscriptionPaidUntil(sub);
+    if (!paidUntil || !["active", "trialing"].includes(sub.status) || sub.cancel_at_period_end) break;
+    const until = addMonths(paidUntil, 1);
+    await stripe.pauseBillingUntil(subscriptionRef, Math.floor(Date.parse(until) / 1000), `readli-referral-month-${grant.id as string}`);
+    const { error } = await db
+      .from("reward_grants")
+      .update({ applied_at: new Date().toISOString(), applied_ref: subscriptionRef })
+      .eq("id", grant.id as string)
+      .is("applied_at", null);
+    if (error) throw new Error(`record reward month: ${error.message}`);
+    added += 1;
+  }
+  return added;
+}
+
+/** The referrer a reward month belongs to, so the webhook can add it to their plan. */
+export async function rewardHousehold(db: SupabaseClient, grantId: string): Promise<string | null> {
+  const [row] = await q(db.from("reward_grants").select("household_id").eq("id", grantId).limit(1), "read reward month");
+  return (row?.household_id as string | undefined) ?? null;
+}
+
+/** Whether a household has earned months still waiting to go on its plan. */
+export async function hasBankedRewardMonths(db: SupabaseClient, householdId: string): Promise<boolean> {
+  const rows = await q(db.from("reward_grants").select("id").eq("household_id", householdId).is("applied_at", null).limit(1), "read reward months");
+  return rows.length > 0;
 }
 
 const YEAR_MS = 365 * 86_400_000;
@@ -92,7 +154,7 @@ export async function rewardsState(db: SupabaseClient, userId: string, now = new
   for (const r of marked) completed.add(r.activity as ActivityId);
   if (voices.length) completed.add("first_voice_or_story");
   const householdId = homes[0]?.household_id as string | undefined;
-  if (!householdId) return { completed, pendingReferrals: 0, monthsEarned12: 0, monthsBanked: 0 };
+  if (!householdId) return { completed, pendingReferrals: 0, monthsEarned12: 0, monthsBanked: 0, monthsApplied: 0 };
   completed.add("family_account");
 
   const [kids, invites, plays, referrals, grants] = await Promise.all([
@@ -114,5 +176,6 @@ export async function rewardsState(db: SupabaseClient, userId: string, now = new
     pendingReferrals: referrals.filter((r) => !r.qualified_at && !r.rejected_reason).length,
     monthsEarned12: grants.filter((g) => new Date(g.granted_at as string).getTime() > now.getTime() - YEAR_MS).length,
     monthsBanked: grants.filter((g) => !g.applied_at).length,
+    monthsApplied: grants.filter((g) => g.applied_at).length,
   };
 }

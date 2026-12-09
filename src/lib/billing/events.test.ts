@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { billingChange, cancellationChange, invitationBilling } from "./events";
+import { billingChange, cancellationChange, invitationBilling, referralPayment } from "./events";
 
 const sub = (over: Record<string, unknown> = {}) => ({
   id: "sub_1",
@@ -137,5 +137,24 @@ describe("cancellationChange", () => {
     expect(cancellationChange(event("customer.subscription.updated", sub({ metadata: { household_id: "h1", readli_kind: "sponsorship" }, cancel_at_period_end: true })))).toBeNull();
     expect(cancellationChange(event("invoice.paid", sub()))).toBeNull();
     expect(cancellationChange(event("customer.subscription.updated", sub({ metadata: {} })))).toBeNull();
+  });
+});
+
+describe("referral payments (give a month, get a month)", () => {
+  const invoice = (over: Record<string, unknown> = {}) => ({
+    type: "invoice.paid",
+    data: { object: { id: "in_1", amount_paid: 1299, parent: { subscription_details: { subscription: "sub_1", metadata: { household_id: "h1" } } }, ...over } },
+  });
+
+  it("count a subscription invoice the family actually paid", () => {
+    expect(referralPayment(invoice())).toEqual({ householdId: "h1", invoiceRef: "in_1" });
+    expect(referralPayment(invoice({ parent: undefined, subscription: "sub_1", subscription_details: { metadata: { household_id: "h1" } } }))).toEqual({ householdId: "h1", invoiceRef: "in_1" });
+  });
+
+  it("never count a free month, other events or sponsorships", () => {
+    expect(referralPayment(invoice({ amount_paid: 0 }))).toBeNull();
+    expect(referralPayment({ ...invoice(), type: "invoice.created" })).toBeNull();
+    expect(referralPayment(invoice({ parent: { subscription_details: { subscription: "sub_1", metadata: { readli_kind: "sponsorship", household_id: "h1" } } } }))).toBeNull();
+    expect(referralPayment(invoice({ parent: {} }))).toBeNull();
   });
 });

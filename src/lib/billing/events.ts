@@ -158,3 +158,23 @@ export function cancellationChange(event: { type: string; created?: number; data
     endsAt: ended ? (iso(obj.ended_at) ?? iso(event.created)) : (iso(obj.cancel_at) ?? periodEnd),
   };
 }
+
+/**
+ * Give a month, get a month: a Readli Family invoice the household paid itself, so its referral can
+ * earn the friend who referred it a free month. Only invoice.paid with money actually charged: a
+ * free first month, a gift or reward month and other $0 invoices never count. Sponsorships never count.
+ */
+export function referralPayment(event: { type: string; data?: { object?: StripeObject } }): { householdId: string; invoiceRef: string } | null {
+  const obj = event.data?.object;
+  if (!obj || event.type !== "invoice.paid") return null;
+  if (typeof obj.amount_paid !== "number" || obj.amount_paid <= 0) return null;
+  const parent = (obj.parent as StripeObject | undefined) ?? {};
+  const details = ((obj.subscription_details as StripeObject | undefined) ?? (parent.subscription_details as StripeObject | undefined)) ?? {};
+  const subscription = ref(obj.subscription) ?? ref(details.subscription);
+  if (!subscription) return null;
+  const meta = (details.metadata as StripeObject | undefined) ?? {};
+  if (meta.readli_kind === "sponsorship") return null;
+  const householdId = str(meta.household_id);
+  const invoiceRef = str(obj.id);
+  return householdId && invoiceRef ? { householdId, invoiceRef } : null;
+}

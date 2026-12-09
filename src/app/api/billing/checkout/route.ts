@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { after, NextResponse } from "next/server";
 import { checkoutRequest, checkoutReturn, deferredStart } from "@/lib/billing/checkout";
 import { IN_APP_PURCHASE_MESSAGE, fromAndroidApp } from "@/lib/android/in-app";
@@ -14,6 +15,9 @@ import { requireFullSignIn } from "@/lib/family/session";
 import { carriedInvitationToken, invitationContext } from "@/lib/invitations/context";
 import { landingFor, track } from "@/lib/invitations/server";
 import { fail } from "@/lib/server/http";
+import { rewardsVisible } from "@/lib/rewards/rewards";
+import { attributeReferral, friendFreeMonth, REFERRAL_COOKIE } from "@/lib/rewards/server";
+import { referralTrialEnd } from "@/lib/billing/checkout";
 import { attributionFrom, attributionMetadata, eventIdFrom, sendCapiEvent } from "@/lib/server/meta-capi";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +31,8 @@ export const runtime = "nodejs";
  * to the storyteller's guided steps instead. Answers 404 while payments are off. Plans and credits are
  * granted from the webhook, never from here. Unless the browser opted out, Meta hears InitiateCheckout
  * (sharing metaEventId with the pixel), and the browser's ad details ride in the session's metadata so
- * the webhook can report the purchase.
+ * the webhook can report the purchase. Give a month, get a month: a new family that came in through a
+ * friend's referral link gets its first month free (Stripe starts charging a month later).
  */
 /** The invitation id from the request, only when that invitation was accepted into this household. */
 async function acceptedInvitation(db: SupabaseClient, householdId: string, id: unknown): Promise<string | null> {
@@ -46,6 +51,22 @@ async function carriedOpenInvitation(): Promise<string | null> {
   const ctx = token ? invitationContext() : null;
   const landing = token && ctx ? await landingFor(ctx.db, ctx.secret, token).catch(() => null) : null;
   return landing && (landing.status === "pending" || landing.status === "opened") ? landing.id : null;
+}
+
+/**
+ * Links this family to the friend whose referral link the grown-up came in through (first link wins),
+ * then says whether it gets its first month free. Never stops a checkout: a failure just means no free month.
+ */
+async function referralFreeMonth(db: SupabaseClient, householdId: string, userId: string): Promise<boolean> {
+  if (!rewardsVisible()) return false;
+  try {
+    const code = (await cookies()).get(REFERRAL_COOKIE)?.value;
+    if (code) await attributeReferral(db, code, userId);
+    return await friendFreeMonth(db, householdId);
+  } catch (err) {
+    console.error("referral free month check failed", err);
+    return false;
+  }
 }
 
 export async function POST(req: Request) {
@@ -80,6 +101,8 @@ export async function POST(req: Request) {
       ...(invitationId ? { invitation_id: invitationId } : {}),
     };
     const deferred = request.mode === "subscription" ? deferredStart(request.startsAfter) : {};
+    const friendMonth = request.mode === "subscription" && !deferred.metadata ? await referralFreeMonth(db, householdId, session.account.id) : false;
+    const freeMonth = friendMonth ? referralTrialEnd() : null;
     const fromSignup = request.mode === "subscription" && body.from === "signup";
     const fromStart = request.mode === "subscription" && body.from === "start";
     const fromTry = fromSignup && body.fromTry === true ? { cleanUp: body.cleanUp === true } : null;
@@ -102,7 +125,12 @@ export async function POST(req: Request) {
         customer_email: customerRef ? undefined : (session.account.email ?? undefined),
         metadata: { ...metadata, ...attributionMetadata(attribution) },
         ...(request.mode === "subscription"
-          ? { subscription_data: { metadata: { ...metadata, ...deferred.metadata }, trial_end: deferred.trial_end } }
+          ? {
+              subscription_data: {
+                metadata: { ...metadata, ...deferred.metadata, ...(freeMonth ? { referral_free_month: "1" } : {}) },
+                trial_end: freeMonth ?? deferred.trial_end,
+              },
+            }
           : { payment_intent_data: { metadata } }),
         success_url: back.success,
         cancel_url: back.cancel,

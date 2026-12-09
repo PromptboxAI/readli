@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { HouseholdEntitlement } from "@/lib/family/model";
 import { DEFAULT_PLAN } from "@/lib/family/plan";
 import { catalog, catalogItem, lookupKey } from "./catalog";
-import { checkoutRequest, checkoutReturn, deferredStart } from "./checkout";
+import { checkoutRequest, checkoutReturn, deferredStart, referralTrialEnd } from "./checkout";
 import { billingConfig } from "./config";
 import { encodeForm, StripeApi, StripeError } from "./stripe-api";
 
@@ -197,5 +197,12 @@ describe("checkoutReturn", () => {
 
   it("keeps Family signup going back to setup", () => {
     expect(checkoutReturn(origin, { fromSignup: true, invitationId: null, returnPath: undefined })).toEqual({ success: `${origin}/family/setup?checkout=success&session_id={CHECKOUT_SESSION_ID}`, cancel: `${origin}/signup/family?checkout=canceled` });
+  });
+});
+
+describe("a referred family's free first month", () => {
+  it("ends a calendar month after checkout", () => {
+    expect(referralTrialEnd(new Date("2026-12-09T14:00:00Z"))).toBe(Date.parse("2027-01-09T14:00:00Z") / 1000);
+    expect(referralTrialEnd(new Date("2027-01-31T10:00:00Z"))).toBe(Date.parse("2027-02-28T10:00:00Z") / 1000);
   });
 });

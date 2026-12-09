@@ -3,12 +3,13 @@
  * Readli Family account, never in Readli Kids. Social follows, likes and other third-party
  * engagement never earn anything (see Follow Readli's Story).
  *
- * - Eligible new Readli Family households get a 14-day free trial with a small narration allowance.
- * - A referrer earns one free subscription month once the household they referred has paid for
- *   its second monthly billing cycle itself. At most three such months per rolling 12 months.
+ * - Give a month, get a month (Kevin, 2026-12-09): a new household that joins through a friend's link
+ *   gets its first month of Readli Family free. The friend who referred it earns a free month only
+ *   once that household has paid a charge itself. At most three such months per rolling 12 months.
  * - A free month waives one subscription charge. It never adds a narration allowance on top of the
  *   household's normal one.
- * - Every limit is admin-configurable, and nothing is public until the program is switched on.
+ * - Every limit is admin-configurable. The program is on (Kevin, 2026-12-09); REWARDS_PROGRAM_PUBLIC=false
+ *   switches it off again.
  */
 export type ActivityId = "family_account" | "family_library" | "invite_storyteller" | "first_voice_or_story" | "referral";
 
@@ -38,7 +39,7 @@ export const ACTIVITIES: readonly Activity[] = [
   {
     id: "referral",
     title: "Refer a new household",
-    detail: "Earns a free month once they've paid for two months.",
+    detail: "They get a month free, and you get one once they join.",
     sticker: "Story spreader",
   },
 ];
@@ -50,7 +51,7 @@ export const STARTER_ACTIVITIES: readonly ActivityId[] = ["family_account", "fam
 // ---------------------------------------------------------------------------
 
 export interface RewardsConfig {
-  /** Off until Kevin switches the program on. While off, production never shows rewards or referrals. */
+  /** On unless switched off. While off, production never shows rewards or referrals. */
   programPublic: boolean;
   trialDays: number;
   /** Readli credits a trial household may spend during its trial (kept apart from paid credits). */
@@ -62,10 +63,10 @@ export interface RewardsConfig {
 }
 
 export const DEFAULT_REWARDS: RewardsConfig = {
-  programPublic: false,
+  programPublic: true,
   trialDays: 14,
   trialCredits: 10,
-  referralPaidCyclesRequired: 2,
+  referralPaidCyclesRequired: 1,
   referralMonthsPerRolling12: 3,
 };
 
@@ -76,7 +77,7 @@ export function rewardsConfig(env: NodeJS.ProcessEnv = process.env): RewardsConf
     return env[key] !== undefined && Number.isInteger(n) && n >= 0 ? n : fallback;
   };
   return {
-    programPublic: env.REWARDS_PROGRAM_PUBLIC === "true",
+    programPublic: env.REWARDS_PROGRAM_PUBLIC !== "false",
     trialDays: int("REWARDS_TRIAL_DAYS", DEFAULT_REWARDS.trialDays),
     trialCredits: int("REWARDS_TRIAL_CREDITS", DEFAULT_REWARDS.trialCredits),
     referralPaidCyclesRequired: Math.max(1, int("REWARDS_REFERRAL_PAID_CYCLES", DEFAULT_REWARDS.referralPaidCyclesRequired)),
@@ -244,8 +245,10 @@ export interface RewardsState {
   pendingReferrals: number;
   /** Free months earned in the last 12 months. */
   monthsEarned12: number;
-  /** Free months earned and not yet used on a bill. */
+  /** Free months earned and not yet added to a plan (they wait for an active subscription). */
   monthsBanked: number;
+  /** Free months already added to the household's plan, ever. */
+  monthsApplied?: number;
 }
 
 export function progress(state: RewardsState, config: RewardsConfig = DEFAULT_REWARDS) {
